@@ -8,7 +8,6 @@ import { getErrorMessage } from '../../utils/getErrorMessage';
 interface ReportAccount {
   id: number;
   name: string;
-  uid: string;
   isAdjustment?: boolean;
 }
 
@@ -63,16 +62,16 @@ export const generateAccountingReports = async (
   res: Response
 ) => {
   try {
-    const { OrgId, monthId, YearsM_Id } = req.query;
-    if (!OrgId || !monthId || !YearsM_Id) {
+    const { OrgId, MonthsM_Id, YearsM_Id } = req.query;
+    if (!OrgId || !MonthsM_Id || !YearsM_Id) {
       return res.status(400).json({
         success: false,
-        msg: 'OrgId, monthId and YearsM_Id are mandatory fields',
+        msg: 'OrgId, MonthsM_Id and YearsM_Id are mandatory fields',
       });
     }
 
     const orgIdNum = Number(OrgId);
-    const monthIdNum = Number(monthId);
+    const monthIdNum = Number(MonthsM_Id);
     const yearIdNum = Number(YearsM_Id);
 
     const month = await models.MonthsM.findOne({
@@ -89,7 +88,7 @@ export const generateAccountingReports = async (
     if (!month || !year) {
       return res.status(400).json({
         success: false,
-        msg: 'month / year not found for the given monthId / YearsM_Id',
+        msg: 'month / year not found for the given MonthsM_Id / YearsM_Id',
       });
     }
 
@@ -172,8 +171,7 @@ export const generateAccountingReports = async (
       if (!isCreditorFound) {
         accounts.push({
           id: obj.CreditorId,
-          name: obj.Creditor?.User?.name ?? '',
-          uid: String(obj.Creditor?.User?.uid ?? ''),
+          name: obj.Creditor?.name ?? '',
         });
       }
       const isDebtorFound = accounts.find(
@@ -182,8 +180,7 @@ export const generateAccountingReports = async (
       if (!isDebtorFound) {
         accounts.push({
           id: obj.DebtorId,
-          name: obj.Debtor?.User?.name ?? '',
-          uid: String(obj.Debtor?.User?.uid ?? ''),
+          name: obj.Debtor?.name ?? '',
         });
       }
       // collecting journals data
@@ -191,8 +188,8 @@ export const generateAccountingReports = async (
         date: momentz(obj.date).format('MMM D'),
         particulars: obj.particulars,
         amount: Number(obj.amount),
-        debtor: obj.Debtor?.User?.name ?? '',
-        creditor: obj.Creditor?.User?.name ?? '',
+        debtor: obj.Debtor?.name ?? '',
+        creditor: obj.Creditor?.name ?? '',
         isAdjustment: Boolean(obj.isAdjustment ?? false),
       });
     });
@@ -238,7 +235,6 @@ export const generateAccountingReports = async (
           accounts.push({
             id: obj.AccountId,
             name: obj.Account?.User?.name ?? '',
-            uid: String(obj.Account?.User?.uid ?? ''),
           });
           // }
         });
@@ -256,9 +252,9 @@ export const generateAccountingReports = async (
       const ledgerUserId = accounts[i].id;
 
       const ledger: LedgerReport = {
-        name: `${accounts[i]?.name} (${accounts[i].uid})`,
+        name: `${accounts[i]?.name}`,
         heading: accounts[i]?.name
-          ? `${accounts[i].name} (${accounts[i].uid}) Account - ${month.name} ${year.name}`
+          ? `${accounts[i].name} Account - ${month.name} ${year.name}`
           : `${month.name} ${year.name}`,
         debitSide: [],
         creditSide: [],
@@ -306,7 +302,7 @@ export const generateAccountingReports = async (
           ledger.debitSide.push({
             date: momentz(accountJournals[j].date).format('MMM D'),
             particulars: accountJournals[j].particulars,
-            accountName: accountJournals[j]?.Debtor?.User?.name ?? '',
+            accountName: accountJournals[j]?.Debtor?.name ?? '',
             amount: Number(accountJournals[j].amount),
             isAdjustment: Boolean(accountJournals[j]?.isAdjustment ?? false),
           });
@@ -320,7 +316,7 @@ export const generateAccountingReports = async (
           ledger.creditSide.push({
             date: momentz(accountJournals[j].date).format('MMM D'),
             particulars: accountJournals[j].particulars,
-            accountName: accountJournals[j]?.Creditor?.User?.name ?? '',
+            accountName: accountJournals[j]?.Creditor?.name ?? '',
             amount: Number(accountJournals[j].amount),
             isAdjustment: Boolean(accountJournals[j]?.isAdjustment ?? false),
           });
@@ -416,7 +412,28 @@ export const generateAccountingReports = async (
         });
       }
 
-      finalAccounts.ledgers.push(ledger);
+      const maxRows = Math.max(
+        ledger.debitSide.length,
+        ledger.creditSide.length
+      );
+      const flattenLedgerEntries = [];
+      for (let i = 0; i < maxRows; i++) {
+        flattenLedgerEntries.push({
+          debitDate: ledger.debitSide[i]?.date ?? '',
+          debitParticulars: ledger.debitSide[i]?.accountName
+            ? `By ${ledger.debitSide[i]?.accountName}`
+            : '',
+          debitAmount: ledger.debitSide[i]?.amount ?? '',
+          creditDate: ledger.creditSide[i]?.date ?? '',
+          creditParticulars: ledger.creditSide[i]?.accountName ? `To ${ledger.creditSide[i]?.accountName}` : '',
+          creditAmount: ledger.creditSide[i]?.amount ?? '',
+        });
+      }
+
+      finalAccounts.ledgers.push({
+        ...ledger,
+        flattenEntries: flattenLedgerEntries,
+      });
 
       // Creating or updating carried forward
       let isCfExists = await models.CarriedForwards.findOne({

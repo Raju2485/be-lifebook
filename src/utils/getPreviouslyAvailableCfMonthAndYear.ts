@@ -7,17 +7,17 @@ import {
 } from './getPreviousMonthAndYear';
 
 export const getPreviouslyAvailableCfMonthAndYear = async ({
-  orgId,
+  OrgId,
   year,
   month,
 }: {
-  orgId: number;
+  OrgId: number;
   year: YearInput;
   month: MonthInput;
 }) => {
   try {
-    if (!orgId || !year || !month) {
-      return Promise.reject('orgId, year and month are incorrect');
+    if (!OrgId || !year || !month) {
+      return Promise.reject('OrgId, year and month are incorrect');
     }
 
     const { previousMonthNum, previousYear } = await getPreviousMonthAndYear({
@@ -30,7 +30,7 @@ export const getPreviouslyAvailableCfMonthAndYear = async ({
 
     const carriedForwards = await models.CarriedForwards.findAll({
       where: {
-        OrgId: Number(orgId),
+        OrgId: Number(OrgId),
       },
       include: [
         {
