@@ -2,7 +2,7 @@ import { DataTypes } from 'sequelize';
 import type { QueryInterface } from 'sequelize';
 
 export async function up( queryInterface: QueryInterface ){
-  await queryInterface.createTable('FiendsAndFams', {
+  await queryInterface.createTable('FriendsAndFams', {
     id: {
       type: DataTypes.INTEGER,
       primaryKey: true,
@@ -43,5 +43,5 @@ export async function up( queryInterface: QueryInterface ){
 };
 
 export async function down(queryInterface: QueryInterface ){
-  await queryInterface.dropTable('FiendsAndFams');
+  await queryInterface.dropTable('FriendsAndFams');
 };

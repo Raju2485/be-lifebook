@@ -26,8 +26,8 @@ export class Users extends Model<
   declare dob: CreationOptional<Date>;
   declare tob: CreationOptional<string>;
   declare isVerified: CreationOptional<boolean>;
-  declare TypesM_Id: number;
-  declare typeOthersValue: CreationOptional<string>;
+  // declare TypesM_Id: number;
+  // declare typeOthersValue: CreationOptional<string>;
   declare GendersM_Id: number;
   declare genderOthersValue: CreationOptional<string>;
   declare hash: CreationOptional<string>;
@@ -97,13 +97,13 @@ Users.init(
       allowNull: false,
       defaultValue: false,
     },
-    TypesM_Id: {
-      type: DataTypes.INTEGER,
-      allowNull: true,
-    },
-    typeOthersValue: {
-      type: DataTypes.STRING,
-    },
+    // TypesM_Id: {
+    //   type: DataTypes.INTEGER,
+    //   allowNull: true,
+    // },
+    // typeOthersValue: {
+    //   type: DataTypes.STRING,
+    // },
     GendersM_Id: {
       type: DataTypes.INTEGER,
       allowNull: true,

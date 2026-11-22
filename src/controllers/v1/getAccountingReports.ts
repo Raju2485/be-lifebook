@@ -4,21 +4,21 @@ import { getErrorMessage } from '../../utils/getErrorMessage';
 
 export const getAccountingReports = async (req: Request, res: Response) => {
   try {
-    const { orgId, yearId, monthId } = req.query;
+    const { OrgId, YearsM_Id, MonthsM_Id } = req.query;
 
-    console.log('query = ', req.query)
-    if (!orgId || !yearId || !monthId) {
+    console.log('query = ', req.query);
+    if (!OrgId || !YearsM_Id || !MonthsM_Id) {
       return res.status(400).json({
         success: false,
-        msg: 'orgId, yearId and monthId are mandatory fields',
+        msg: 'OrgId, YearsM_Id and MonthsM_Id are mandatory fields',
       });
     }
 
     const finalAccounts = await models.FinalAccs.findAll({
       where: {
-        OrgId: Number(orgId),
-        YearsM_Id: Number(yearId),
-        MonthsM_Id: Number(monthId),
+        OrgId: Number(OrgId),
+        YearsM_Id: Number(YearsM_Id),
+        MonthsM_Id: Number(MonthsM_Id),
       },
       order: [['id', 'DESC']],
       limit: 1,

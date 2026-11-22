@@ -63,17 +63,17 @@ export const generateAccountingReports = async (
   res: Response
 ) => {
   try {
-    const { orgId, monthId, yearId } = req.query;
-    if (!orgId || !monthId || !yearId) {
+    const { OrgId, monthId, YearsM_Id } = req.query;
+    if (!OrgId || !monthId || !YearsM_Id) {
       return res.status(400).json({
         success: false,
-        msg: 'orgId, monthId and yearId are mandatory fields',
+        msg: 'OrgId, monthId and YearsM_Id are mandatory fields',
       });
     }
 
-    const orgIdNum = Number(orgId);
+    const orgIdNum = Number(OrgId);
     const monthIdNum = Number(monthId);
-    const yearIdNum = Number(yearId);
+    const yearIdNum = Number(YearsM_Id);
 
     const month = await models.MonthsM.findOne({
       where: {
@@ -89,7 +89,7 @@ export const generateAccountingReports = async (
     if (!month || !year) {
       return res.status(400).json({
         success: false,
-        msg: 'month / year not found for the given monthId / yearId',
+        msg: 'month / year not found for the given monthId / YearsM_Id',
       });
     }
 
@@ -202,7 +202,7 @@ export const generateAccountingReports = async (
 
     const { previousCfYearId, previousCfMonthId } =
       await getPreviouslyAvailableCfMonthAndYear({
-        orgId: orgIdNum,
+        OrgId: orgIdNum,
         year,
         month,
       });

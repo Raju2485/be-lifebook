@@ -58,12 +58,12 @@ export async function up( queryInterface: QueryInterface ){
       allowNull: false,
       defaultValue: false,
     },
-    TypesM_Id: {
-      type: DataTypes.INTEGER,
-    },
-    typeOthersValue: {
-      type: DataTypes.STRING,
-    },
+    // TypesM_Id: {
+    //   type: DataTypes.INTEGER,
+    // },
+    // typeOthersValue: {
+    //   type: DataTypes.STRING,
+    // },
     GendersM_Id: {
       type: DataTypes.INTEGER,
     },

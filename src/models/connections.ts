@@ -15,8 +15,8 @@ export class Connections extends Model<
   declare id: CreationOptional<number>;
   declare MyUserId: number;
   declare ConnUserId: number;
-  declare DocumentId: number;
-  declare GendersM_Id: number;
+  declare DocumentId: CreationOptional<number>;
+  declare GendersM_Id: CreationOptional<number>;
   declare name: string;
   declare dob: CreationOptional<Date>;
   declare dod: CreationOptional<Date>;
@@ -45,11 +45,9 @@ Connections.init(
     },
     DocumentId: {
       type: DataTypes.INTEGER,
-      allowNull: false,
     },
     GendersM_Id: {
       type: DataTypes.INTEGER,
-      allowNull: false,
     },
     name: {
       type: DataTypes.STRING,
@@ -57,11 +55,9 @@ Connections.init(
     },
     dob: {
       type: DataTypes.DATE,
-      allowNull: false,
     },
     dod: {
       type: DataTypes.DATE,
-      allowNull: false,
     },
     isAlive: {
       type: DataTypes.BOOLEAN,

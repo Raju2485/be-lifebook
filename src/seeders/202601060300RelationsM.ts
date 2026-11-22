@@ -1,6 +1,7 @@
 import type { QueryInterface } from 'sequelize';
 
 const RELATION_MASTER_VALUES = [
+  'Me',
   'Mother',
   'Legal Father',
   'Legal Mother',

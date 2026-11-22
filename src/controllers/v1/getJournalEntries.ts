@@ -8,7 +8,7 @@ import type { Journals } from '../../models/journals';
 
 export const getJournalEntries = async (req: Request, res: Response) => {
   try {
-    const { orgId, page, perPage, search, fromDate, toDate } = req.query;
+    const { OrgId, page, perPage, search, fromDate, toDate } = req.query;
     if (!req.user) {
       return res.status(401).json({ success: false, msg: 'Unauthorized' });
     }
@@ -17,7 +17,7 @@ export const getJournalEntries = async (req: Request, res: Response) => {
 
     const whereConditions: WhereOptions<InferAttributes<Journals>> = {
       isActive: true,
-      OrgId: Number(orgId),
+      OrgId: Number(OrgId),
     };
     if (search) {
       whereConditions[Op.or] = [

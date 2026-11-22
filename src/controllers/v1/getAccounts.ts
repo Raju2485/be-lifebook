@@ -7,7 +7,7 @@ import type { Users } from '../../models/users';
 
 export const getAccounts = async (req: Request, res: Response) => {
   try {
-    const { orgId, page, perPage } = req.query;
+    const { OrgId, page, perPage } = req.query;
     let { search } = req.query;
     if (search) {
       search = String(search);
@@ -16,7 +16,7 @@ export const getAccounts = async (req: Request, res: Response) => {
     const { limit, offset } = getLimitAndOffset({ page, perPage });
 
     let whereConditions = {
-      OrgId: Number(orgId),
+      OrgId: Number(OrgId),
     };
     if (search) {
       whereConditions = {

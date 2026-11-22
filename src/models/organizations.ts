@@ -14,6 +14,7 @@ export class Organizations extends Model<
 > {
   declare id: CreationOptional<number>;
   declare name: string;
+  declare TypesM_Id: number;
   declare createdAt: CreationOptional<Date>;
   declare updatedAt: CreationOptional<Date>;
 }
@@ -30,6 +31,10 @@ Organizations.init(
       type: DataTypes.STRING,
       allowNull: false,
       unique: true,
+    },
+    TypesM_Id: {
+      type: DataTypes.INTEGER,
+      allowNull: false,
     },
     createdAt: {
       type: DataTypes.DATE,

@@ -16,7 +16,6 @@ const signup = async (req: Request, res: Response): Promise<void> => {
       countryCode,
       dob,
       tob,
-      TypesM_Id,
       GendersM_Id,
     } = req.body;
 
@@ -98,24 +97,24 @@ const signup = async (req: Request, res: Response): Promise<void> => {
     }
 
     // Validate TypesM_Id if provided
-    if (TypesM_Id) {
-      const typeIdNum = parseInt(TypesM_Id, 10);
-      if (isNaN(typeIdNum) || typeIdNum <= 0) {
-        res.status(400).json({
-          success: false,
-          msg: 'TypesM_Id must be a valid positive number',
-        });
-        return;
-      }
-      const typeExists = await models.TypesM.findByPk(typeIdNum);
-      if (!typeExists) {
-        res.status(400).json({
-          success: false,
-          msg: 'Invalid TypesM_Id. The specified type does not exist',
-        });
-        return;
-      }
-    }
+    // if (TypesM_Id) {
+    //   const typeIdNum = parseInt(TypesM_Id, 10);
+    //   if (isNaN(typeIdNum) || typeIdNum <= 0) {
+    //     res.status(400).json({
+    //       success: false,
+    //       msg: 'TypesM_Id must be a valid positive number',
+    //     });
+    //     return;
+    //   }
+    //   const typeExists = await models.TypesM.findByPk(typeIdNum);
+    //   if (!typeExists) {
+    //     res.status(400).json({
+    //       success: false,
+    //       msg: 'Invalid TypesM_Id. The specified type does not exist',
+    //     });
+    //     return;
+    //   }
+    // }
 
     // Validate GendersM_Id if provided
     if (GendersM_Id) {
@@ -168,7 +167,7 @@ const signup = async (req: Request, res: Response): Promise<void> => {
       countryCode: countryCode.trim(),
       dob: dobDate,
       tob: tob || null,
-      TypesM_Id: TypesM_Id ? parseInt(TypesM_Id, 10) : null,
+      // TypesM_Id: TypesM_Id ? parseInt(TypesM_Id, 10) : null,
       GendersM_Id: GendersM_Id ? parseInt(GendersM_Id, 10) : null,
       isActive: true,
       isVerified: false,
@@ -188,7 +187,7 @@ const signup = async (req: Request, res: Response): Promise<void> => {
       tob: newUser.tob,
       isActive: newUser.isActive,
       isVerified: newUser.isVerified,
-      TypesM_Id: newUser.TypesM_Id,
+      // TypesM_Id: newUser.TypesM_Id,
       GendersM_Id: newUser.GendersM_Id,
       createdAt: newUser.createdAt,
       updatedAt: newUser.updatedAt,

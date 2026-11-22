@@ -5,7 +5,7 @@ import { Op } from 'sequelize';
 
 export const createAccount = async (req: Request, res: Response) => {
   try {
-    const { accounts, orgId } = req.body;
+    const { accounts, OrgId } = req.body;
 
     if (!accounts || !Array.isArray(accounts) || accounts.length === 0) {
       return res.status(400).json({
@@ -20,7 +20,7 @@ export const createAccount = async (req: Request, res: Response) => {
 
       const objToCreate = {
         name: name,
-        OrgId: Number(orgId),
+        OrgId: Number(OrgId),
         AccCategsM_Id,
         natureOfAccount,
         UserId,
@@ -28,7 +28,7 @@ export const createAccount = async (req: Request, res: Response) => {
 
       const whereConditions = {
         name: {[Op.iLike]: name},
-        OrgId: Number(orgId),
+        OrgId: Number(OrgId),
       };
       if (UserId) {
         whereConditions[Op.and] = [

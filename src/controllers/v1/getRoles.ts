@@ -7,8 +7,28 @@ import type { RolesM } from '../../models/rolesM';
 
 export const getRoles = async (req: Request, res: Response) => {
   try {
-    const { search, page, perPage } = req.query;
+    const { OrgId, search, page, perPage } = req.query;
 
+    if (!OrgId) {
+      return res.status(400).json({
+        success: false,
+        msg: 'OrgId is required',
+      });
+    }
+
+    const org = await models.Organizations.findOne({
+      where: {
+        id: OrgId,
+      },
+    });
+
+    if (!org) {
+      return res.status(400).json({
+        success: false,
+        msg: 'Organation not found',
+      });
+    }
+// console.log('org = ', org.dataValues)
     const { limit, offset } = getLimitAndOffset({ page, perPage });
 
     const whereConditions: WhereOptions<InferAttributes<RolesM>> = {};
@@ -20,6 +40,15 @@ export const getRoles = async (req: Request, res: Response) => {
     const { count, rows } = await models.RolesM.findAndCountAll({
       where: whereConditions,
       attributes: ['id', 'name'],
+      include: [
+        {
+          model: models.RolesM_TypesM_J,
+          attributes: [],
+          where: {
+            TypesM_Id: org.TypesM_Id,
+          },
+        },
+      ],
       limit,
       offset,
       order: [['name', 'ASC']],

@@ -62,16 +62,16 @@ export const importJournalsFromExcel = async (req: Request, res: Response) => {
       return res.status(401).json({ success: false, msg: 'Unauthorized' });
     }
     const { id: userId } = req.user;
-    let { orgId } = req.body;
-    orgId = parseInt(orgId);
+    let { OrgId } = req.body;
+    OrgId = parseInt(OrgId);
 
-    if (!orgId || !req.file) {
+    if (!OrgId || !req.file) {
       if (req?.file) {
         fs.unlinkSync(req.file.path);
       }
       return res
         .status(400)
-        .json({ success: false, msg: 'orgId and file are mandatory' });
+        .json({ success: false, msg: 'OrgId and file are mandatory' });
     }
 
     if (req?.file) {
@@ -258,12 +258,12 @@ export const importJournalsFromExcel = async (req: Request, res: Response) => {
             //     attributes: ['id', 'name'],
             //     where: {
             //       name: { [Op.iLike]: value },
-            //       orgId: orgId,
+            //       OrgId: OrgId,
             //     },
             //   },
             // ],
             where: {
-              OrgId: orgId,
+              OrgId: OrgId,
               name: { [Op.iLike]: value },
             },
           });
@@ -324,10 +324,10 @@ export const importJournalsFromExcel = async (req: Request, res: Response) => {
         //         name: {
         //           [Op.iLike]: name,
         //         },
-        //         orgId: orgId,
+        //         OrgId: OrgId,
         //       },
         //     });
-        //     // console.log('name user = ', user, orgId);
+        //     // console.log('name user = ', user, OrgId);
         //   // }
         //   return !!user;
         // };
@@ -496,7 +496,7 @@ export const importJournalsFromExcel = async (req: Request, res: Response) => {
           //       name: {
           //         [Op.iLike]: debtorAcc,
           //       },
-          //       orgId: orgId,
+          //       OrgId: OrgId,
           //     },
           //   });
           //   // }
@@ -514,7 +514,7 @@ export const importJournalsFromExcel = async (req: Request, res: Response) => {
 
             const isDebtorAccountExists = await models.Accounts.findOne({
               where: {
-                OrgId: orgId,
+                OrgId: OrgId,
                 name: { [Op.iLike]: debtorAcc },
               },
 
@@ -533,7 +533,7 @@ export const importJournalsFromExcel = async (req: Request, res: Response) => {
             //  const isCreditorUserExists = await models.Users.findOne({
             //     where: {
             //       name: { [Op.iLike]: creditorAcc },
-            //       orgId: orgId,
+            //       OrgId: OrgId,
             //     },
             //   });
             // // }
@@ -549,7 +549,7 @@ export const importJournalsFromExcel = async (req: Request, res: Response) => {
 
             const isCreditorAccountExists = await models.Accounts.findOne({
               where: {
-                OrgId: orgId,
+                OrgId: OrgId,
                 name: { [Op.iLike]: creditorAcc },
               },
             });
@@ -558,7 +558,7 @@ export const importJournalsFromExcel = async (req: Request, res: Response) => {
             // creating journal
             const isTheJournalExists = await models.Journals.findOne({
               where: {
-                OrgId: orgId,
+                OrgId: OrgId,
                 date: date2,
                 particulars,
                 amount,
@@ -576,7 +576,7 @@ export const importJournalsFromExcel = async (req: Request, res: Response) => {
             }
             await models.Journals.create(
               {
-                OrgId: orgId,
+                OrgId: OrgId,
                 date: date2,
                 particulars,
                 DebtorId: isDebtorAccountExists!.id,

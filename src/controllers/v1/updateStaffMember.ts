@@ -5,16 +5,16 @@ import { Op } from 'sequelize';
 
 export const updateStaffMember = async (req: Request, res: Response) => {
   try {
-    const { id, isActive, RolesIds } = req.body;
+    const { StaffJ_Id, isActive, RolesM_Ids } = req.body;
 
-    if (!id || isActive === undefined) {
+    if (!StaffJ_Id || isActive === undefined) {
       return res.status(400).json({
         success: false,
         msg: 'id and isActive are required',
         metaData: req?.meta ?? null,
       });
     }
-    const staff = await models.StaffJ.findByPk(id);
+    const staff = await models.StaffJ.findByPk(StaffJ_Id);
     if (!staff) {
       return res.status(400).json({
         success: false,
@@ -28,7 +28,7 @@ export const updateStaffMember = async (req: Request, res: Response) => {
       },
       {
         where: {
-          id: id,
+          id: StaffJ_Id,
         },
         returning: true,
       }
@@ -36,15 +36,15 @@ export const updateStaffMember = async (req: Request, res: Response) => {
 
     await models.StaffRolesJ.destroy({
       where: {
-        StaffJ_Id: id,
+        StaffJ_Id: StaffJ_Id,
       },
     });
 
 
-    if (RolesIds.length > 0) {
+    if (RolesM_Ids.length > 0) {
       await models.StaffRolesJ.bulkCreate(
-        RolesIds.map((roleId: number) => ({
-          StaffJ_Id: id,
+        RolesM_Ids.map((roleId: number) => ({
+          StaffJ_Id: StaffJ_Id,
           RolesM_Id: roleId,
         }))
       );

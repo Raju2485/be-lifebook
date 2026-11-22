@@ -37,6 +37,9 @@ import { pdfMakeTest } from '../../controllers/v1/pdfMakeTest';
 import { mapStaffMember } from '../../controllers/v1/mapStaffMember';
 import { getStaffMembers } from '../../controllers/v1/getStaffMembers';
 import { updateStaffMember } from '../../controllers/v1/updateStaffMember';
+import { getTypes } from '../../controllers/v1/getTypes';
+import { getGenders } from '../../controllers/v1/getGenders';
+
 const router = Router();
 
 router.post('/signup', signup);
@@ -111,6 +114,8 @@ router.get('/get-keys-and-labels', getKeysAndLabels);
 router.post('/map-staff-member', checkRole(['admin']), mapStaffMember);
 router.get('/get-staff-members', checkRole(['admin']), getStaffMembers);
 router.post('/update-staff-member', checkRole(['admin']), updateStaffMember);
+router.get('/get-types', getTypes);
+router.get('/get-genders', getGenders);
 
 
 export default router;

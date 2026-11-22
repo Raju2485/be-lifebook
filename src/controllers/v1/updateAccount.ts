@@ -9,12 +9,12 @@ type AccountsWithRoles = Accounts & {
 
 export const updateAccount = async (req: Request, res: Response) => {
   try {
-    const { account, orgId } = req.body;
+    const { account, OrgId } = req.body;
 
-    if (!account || !orgId) {
+    if (!account || !OrgId) {
       return res.status(400).json({
         success: false,
-        msg: 'account and orgId are mandatory',
+        msg: 'account and OrgId are mandatory',
         metaData: req?.meta ?? null,
       });
     }
@@ -23,7 +23,7 @@ export const updateAccount = async (req: Request, res: Response) => {
     const isExists = await models.Accounts.findOne({
       where: {
         id: id,
-        OrgId: orgId,
+        OrgId: OrgId,
       },
     });
 

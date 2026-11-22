@@ -102,16 +102,11 @@
  *                 nullable: true
  *                 example: '14:30:00'
  *                 description: "Time of birth (optional, format: HH:MM or HH:MM:SS)"
- *               TypesM_Id:
- *                 type: integer
- *                 nullable: true
- *                 example: 1
- *                 description: "Type ID reference (must exist in TypesM table)"
  *               GendersM_Id:
  *                 type: integer
  *                 nullable: true
  *                 example: 1
- *                 description: "Gender ID reference (must exist in GendersM table)"
+ *                 description: "Method: GET, API: '/get-genders'"
  *     responses:
  *       200:
  *         description: Signed up successfully!
@@ -320,9 +315,14 @@
  *             type: object
  *             required:
  *               - name
+ *               - TypesM_Id
  *             properties:
  *               name:
  *                 type: string
+ *               TypesM_Id:
+ *                 type: integer 
+ *                 example: 1 
+ *                 description: 'method: GET, API:/api/v1/get-types'
  *     responses:
  *       200:
  *         description: successful
@@ -398,7 +398,7 @@
  *       - bearerAuth: []
  *     parameters:
  *       - in: query
- *         name: orgId
+ *         name: OrgId
  *         required: true
  *         schema:
  *           type: integer
@@ -516,11 +516,6 @@
  *       - bearerAuth: []
  *     parameters:
  *       - in: query
- *         name: orgId
- *         schema:
- *          type: string
- *         required: true
- *       - in: query
  *         name: search
  *         schema:
  *          type: string
@@ -562,6 +557,12 @@
  *     security:
  *       - bearerAuth: []
  *     parameters:
+ *       - in: query
+ *         name: OrgId
+ *         schema:
+ *          type: integer
+ *         required: true
+ *         description: get this from logged in Organization
  *       - in: query
  *         name: search
  *         schema:
@@ -647,7 +648,7 @@
  *       - bearerAuth: []
  *     parameters:
  *       - in: query
- *         name: orgId
+ *         name: OrgId
  *         schema:
  *          type: integer
  *         required: true
@@ -685,12 +686,7 @@
  *       - bearerAuth: []
  *     parameters:
  *       - in: query
- *         name: orgId
- *         schema:
- *          type: integer
- *         required: true
- *       - in: query
- *         name: email
+ *         name: handle
  *         schema:
  *          type: string
  *         required: true
@@ -729,10 +725,10 @@
  *           schema:
  *             type: object
  *             required:
- *               - orgId
+ *               - OrgId
  *               - accounts
  *             properties:
- *               orgId:
+ *               OrgId:
  *                 type: integer
  *                 example: 1
  *               accounts:
@@ -790,7 +786,7 @@
  *       - bearerAuth: []
  *     parameters:
  *       - in: query
- *         name: orgId
+ *         name: OrgId
  *         schema:
  *          type: string
  *         required: true
@@ -838,21 +834,21 @@
  *       - bearerAuth: []
  *     parameters:
  *       - in: query
- *         name: orgId
+ *         name: OrgId
  *         required: true
  *         schema:
  *           type: integer
  *         example: 6
  *         description: The ID of the organization
  *       - in: query
- *         name: monthId
+ *         name: MonthsM_Id
  *         schema:
  *           type: integer
  *         example: 12
  *         required: true
  *         description: /get-dropdowns?type=months
  *       - in: query
- *         name: yearId
+ *         name: YearsM_Id
  *         schema:
  *           type: integer
  *         example: 24
@@ -887,21 +883,21 @@
  *       - bearerAuth: []
  *     parameters:
  *       - in: query
- *         name: orgId
+ *         name: OrgId
  *         required: true
  *         schema:
  *           type: integer
  *         example: 1
  *         description: The ID of the organization
  *       - in: query
- *         name: monthId
+ *         name: MonthsM_Id
  *         schema:
  *           type: integer
  *         example: 1
  *         required: true
  *         description: /get-dropdowns?type=months
  *       - in: query
- *         name: yearId
+ *         name: YearsM_Id
  *         schema:
  *           type: integer
  *         example: 19
@@ -941,10 +937,10 @@
  *           schema:
  *             type: object
  *             required:
- *               - orgId
+ *               - OrgId
  *               - file
  *             properties:
- *               orgId:
+ *               OrgId:
  *                 type: integer
  *                 example: 1
  *               file:
@@ -1020,6 +1016,13 @@
  *       - Book Keeper
  *     security:
  *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: OrgId
+ *         schema:
+ *          type: number
+ *         required: true
+ *         description: Get if from logged in Organization
  *     responses:
  *       200:
  *         description: successful
@@ -1055,7 +1058,7 @@
  *          enum: ['financial-reports', 'test']
  *         required: true
  *       - in: query
- *         name: orgId
+ *         name: OrgId
  *         schema:
  *          type: integer
  *          example: 1
@@ -1094,10 +1097,10 @@
  *           schema:
  *             type: object
  *             required:
- *               - orgId
+ *               - OrgId
  *               - account
  *             properties:
- *               orgId:
+ *               OrgId:
  *                 type: integer
  *                 example: 1
  *               account:
@@ -1254,7 +1257,7 @@
  *             required:
  *               - UserId
  *               - OrgId
- *               - RolesIds
+ *               - RolesM_Ids
  *             properties:
  *               UserId:
  *                 type: integer
@@ -1264,7 +1267,7 @@
  *                 type: integer
  *                 example: 1
  *                 description: 'Pass the currently logged in Organization Id'
- *               RolesIds:
+ *               RolesM_Ids:
  *                 type: array
  *                 items:
  *                   type: integer
@@ -1281,7 +1284,6 @@
  *               type: string
  *               format: binary
  */
-
 
 // Get Staff Members
 /**
@@ -1320,6 +1322,137 @@
  *         schema:
  *          type: integer
  *         description: 'get this from the User record'
+ *     responses:
+ *       200:
+ *         description: successful
+ *         content:
+ *           application/json:
+ *             example:
+ *               success: true
+ *               message: some message
+ *       500:
+ *         description: Some error occured.
+ *         content:
+ *           application/json:
+ *             example:
+ *               success: false
+ *               message: Something went wrong. Our team is working to fix this issue.
+ */
+
+// UPdate Staff Member
+/**
+ * @swagger
+ * /api/v1/update-staff-member:
+ *   post:
+ *     summary: "Update Staff Member"
+ *     tags:
+ *       - Admin
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - StaffJ_Id
+ *               - isActive
+ *             properties:
+ *               StaffJ_Id:
+ *                 type: integer
+ *                 example: 1
+ *                 description: 'get this from selected Staff Member'
+ *               isActive:
+ *                 type: boolean
+ *                 example: true
+ *               RolesM_Ids:
+ *                 type: array
+ *                 items:
+ *                   type: integer
+ *                   example: 1
+ *                 description: 'method: GET, API:/api/v1/get-roles'
+
+ *
+ *     responses:
+ *       200:
+ *         description: Generated PDF
+ *         content:
+ *           application/pdf:
+ *             schema:
+ *               type: string
+ *               format: binary
+ */
+
+
+// Get Types
+/**
+ * @swagger
+ * /api/v1/get-types:
+ *   get:
+ *     summary: "get types"
+ *     tags:
+ *       - Common
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: search
+ *         schema:
+ *          type: string
+ *       - in: query
+ *         name: page
+ *         schema:
+ *          type: integer
+ *         example: 1
+ *       - in: query
+ *         name: perPage
+ *         schema:
+ *          type: integer
+ *         example: 10
+ *     responses:
+ *       200:
+ *         description: successful
+ *         content:
+ *           application/json:
+ *             example:
+ *               success: true
+ *               message: some message
+ *       500:
+ *         description: Some error occured.
+ *         content:
+ *           application/json:
+ *             example:
+ *               success: false
+ *               message: Something went wrong. Our team is working to fix this issue.
+ */
+
+
+// Get Genders
+/**
+ * @swagger
+ * /api/v1/get-genders:
+ *   get:
+ *     summary: "get genders"
+ *     tags:
+ *       - Common
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: search
+ *         schema:
+ *          type: string
+ *       - in: query
+ *         name: page
+ *         schema:
+ *          type: integer
+ *         example: 1
+ *       - in: query
+ *         name: perPage
+ *         schema:
+ *          type: integer
+ *         example: 10
  *     responses:
  *       200:
  *         description: successful

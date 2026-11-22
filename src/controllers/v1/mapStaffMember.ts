@@ -5,12 +5,12 @@ import { Op } from 'sequelize';
 
 export const mapStaffMember = async (req: Request, res: Response) => {
   try {
-    const { UserId, OrgId, RolesIds } = req.body;
+    const { UserId, OrgId, RolesM_Ids } = req.body;
 
-    if (!UserId || !OrgId || !Array.isArray(RolesIds) || RolesIds.length === 0) {
+    if (!UserId || !OrgId || !Array.isArray(RolesM_Ids) || RolesM_Ids.length === 0) {
       return res.status(400).json({
         success: false,
-        msg: 'UserId, OrgId and RolesIds are required',
+        msg: 'UserId, OrgId and RolesM_Ids are required',
         metaData: req?.meta ?? null,
       });
     }
@@ -24,7 +24,7 @@ export const mapStaffMember = async (req: Request, res: Response) => {
     if (orgUser) {
       return res.status(400).json({
         success: false,
-        msg: 'Staff member already mapped to this organization',
+        msg: 'Staff member already added.',
         metaData: req?.meta ?? null,
       });
     }
@@ -34,7 +34,7 @@ export const mapStaffMember = async (req: Request, res: Response) => {
       OrgId: Number(OrgId),
     });
     await models.StaffRolesJ.bulkCreate(
-      RolesIds.map((roleId: number) => ({
+      RolesM_Ids.map((roleId: number) => ({
         StaffJ_Id: orgUser.id,
         RolesM_Id: roleId,
       }))
@@ -43,7 +43,7 @@ export const mapStaffMember = async (req: Request, res: Response) => {
 
     return res.status(200).json({
       success: true,
-      msg: 'Staff member mapped to organization successfully!',
+      msg: 'Staff member added successfully!',
       metaData: req?.meta ?? null,
     });
   } catch (err) {

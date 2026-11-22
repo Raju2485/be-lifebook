@@ -8,14 +8,14 @@ export const checkIfAccountExistsInOrg = async (
   res: Response
 ) => {
   try {
-    const { orgId } = req.query;
+    const { OrgId } = req.query;
     let { name } = req.query;
     name = name?.toString().trim();
 
     // getting users
     const isAccountExists = await models.Accounts.findOne({
       where: {
-        OrgId: Number(orgId),
+        OrgId: Number(OrgId),
         [Op.or]: [
           { name: { [Op.iLike]: name } },
           { '$User.handle$': { [Op.iLike]: name } },

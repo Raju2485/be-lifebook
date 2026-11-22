@@ -11,20 +11,20 @@ type YearMonthBucket = {
 
 export const getYearsAndMonths = async (req: Request, res: Response) => {
   try {
-    let { type, orgId } = req.query;
+    let { type, OrgId } = req.query;
     type = String(type);
-    orgId = String(orgId);
-    if (!type || !orgId) {
+    OrgId = String(OrgId);
+    if (!type || !OrgId) {
       return res.status(400).json({
         success: false,
-        msg: 'Type and orgId are required',
+        msg: 'Type and OrgId are required',
       });
     }
 
     if (type === 'financial-reports') {
       const journals = await models.Journals.findAll({
         where: {
-          OrgId: Number(orgId),
+          OrgId: Number(OrgId),
           isActive: true,
         },
         attributes: ['YearsM_Id', 'MonthsM_Id'],
