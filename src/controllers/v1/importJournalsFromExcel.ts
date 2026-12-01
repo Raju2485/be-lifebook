@@ -153,7 +153,7 @@ export const importJournalsFromExcel = async (req: Request, res: Response) => {
           (a) => a.label === isAdjustmentLabel
         )!;
         const headerRow = sheet1.getRow(1).values as RowValues;
-
+console.log('headerRow = ', headerRow);
         // #region Validating columns names
         const incorrectColumnNames: CellValue[] = [];
         columns.forEach((obj) => {

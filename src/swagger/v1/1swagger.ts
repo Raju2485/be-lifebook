@@ -854,6 +854,12 @@
  *         example: 24
  *         description: /get-dropdowns?type=years
  *         required: true
+ *       - in: query
+ *         name: AccountId
+ *         schema:
+ *           type: integer
+ *         example: 1
+ *         description: get it from selected ledger
  *     responses:
  *       200:
  *         description: Successful

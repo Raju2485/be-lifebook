@@ -43,7 +43,7 @@ export const getYearsAndMonths = async (req: Request, res: Response) => {
       const yearsAndMonths: YearMonthBucket[] = [];
       for (let i = 0; i < journals.length; i++) {
         const journal = journals[i] as unknown as Record<string, unknown>;
-        console.log('journal = ', JSON.stringify(journal));
+        // console.log('journal = ', JSON.stringify(journal));
 
         const year = Number(journal['YearsM.name']);
         const yearId = Number(journal.YearsM_Id);

@@ -4,6 +4,7 @@ import { Op } from 'sequelize';
 import momentz from 'moment-timezone';
 import { getPreviouslyAvailableCfMonthAndYear } from '../../utils/getPreviouslyAvailableCfMonthAndYear';
 import { getErrorMessage } from '../../utils/getErrorMessage';
+import {sequelize} from '../../config/database';
 
 interface ReportAccount {
   id: number;
@@ -28,11 +29,20 @@ interface LedgerReportEntry {
   isAdjustment: boolean;
 }
 
+interface FlattenLedgerReportEntry {
+  debitDate: string;
+  debitParticulars: string;
+  debitAmount: number;
+  creditDate: string;
+  creditParticulars: string;
+  creditAmount: number;
+}
 interface LedgerReport {
-  debitSide: LedgerReportEntry[];
-  creditSide: LedgerReportEntry[];
+  debitSide?: LedgerReportEntry[];
+  creditSide?: LedgerReportEntry[];
   name: string;
   heading: string;
+  entries: FlattenLedgerReportEntry[];
 }
 
 interface TrialBalanceEntry {
@@ -62,6 +72,7 @@ export const generateAccountingReports = async (
   res: Response
 ) => {
   try {
+    const t = await sequelize.transaction();
     const { OrgId, MonthsM_Id, YearsM_Id } = req.query;
     if (!OrgId || !MonthsM_Id || !YearsM_Id) {
       return res.status(400).json({
@@ -244,6 +255,7 @@ export const generateAccountingReports = async (
     accounts = accounts?.sort((a, b) => a.name.localeCompare(b.name)) || [];
 
     //#region Run loop on account ids and prepare and save ledgers in json format - create Carried Forwards if not available else update.
+    let ledgersSequence = 1;
     for (let i = 0; i < accounts.length; i++) {
       const accountJournals = journals.filter(
         (obj) =>
@@ -258,6 +270,7 @@ export const generateAccountingReports = async (
           : `${month.name} ${year.name}`,
         debitSide: [],
         creditSide: [],
+        entries: [],
       };
       if (previousCfYearId && previousCfMonthId) {
         const carriedForward = await models.CarriedForwards.findOne({
@@ -276,18 +289,31 @@ export const generateAccountingReports = async (
           carriedForward?.creditAmount ?? 0
         );
 
-        if (carriedForwardDebitAmount + carriedForwardCreditAmount > 0) {
-          console.log('carriedForwardDebitAmount =', carriedForwardDebitAmount);
-          console.log(
-            'carriedForwardCreditAmount =',
-            carriedForwardCreditAmount
-          );
+        if (carriedForwardDebitAmount != 0) {
+          // console.log('carriedForwardDebitAmount =', carriedForwardDebitAmount);
+          // console.log(
+          //   'carriedForwardCreditAmount =',
+          //   carriedForwardCreditAmount
+          // );
           ledger.debitSide.push({
             date: momentz(
               `${year.name}-${month.fromMonthNum < 10 ? `0${month.fromMonthNum}` : month.fromMonthNum}-01`
             ).format('MMM D'),
             particulars: '',
-            accountName: 'Balance b/f',
+            accountName: 'Balance b/d',
+            amount: carriedForwardDebitAmount
+              ? Number(carriedForwardDebitAmount)
+              : 0,
+            isAdjustment: false,
+          });
+        }
+        else if (carriedForwardCreditAmount != 0) {
+          ledger.creditSide.push({
+            date: momentz(
+              `${year.name}-${month.fromMonthNum < 10 ? `0${month.fromMonthNum}` : month.fromMonthNum}-01`
+            ).format('MMM D'),
+            particulars: '',
+            accountName: 'Balance b/d',
             amount: carriedForwardCreditAmount
               ? Number(carriedForwardCreditAmount)
               : 0,
@@ -299,21 +325,15 @@ export const generateAccountingReports = async (
       // running loop on accountJournals and collecting records
       for (let j = 0; j < accountJournals.length; j++) {
         if (accountJournals[j]?.CreditorId == ledgerUserId) {
-          ledger.debitSide.push({
+          ledger.creditSide.push({
             date: momentz(accountJournals[j].date).format('MMM D'),
             particulars: accountJournals[j].particulars,
             accountName: accountJournals[j]?.Debtor?.name ?? '',
             amount: Number(accountJournals[j].amount),
             isAdjustment: Boolean(accountJournals[j]?.isAdjustment ?? false),
           });
-          // if (accountJournals[j]?.isAdjustment) {
-          //   console.log(
-          //     'accountName = ',
-          //     ledger.entries[ledger.entries.length - 1]
-          //   );
-          // }
         } else {
-          ledger.creditSide.push({
+          ledger.debitSide.push({
             date: momentz(accountJournals[j].date).format('MMM D'),
             particulars: accountJournals[j].particulars,
             accountName: accountJournals[j]?.Creditor?.name ?? '',
@@ -342,23 +362,6 @@ export const generateAccountingReports = async (
         credit: totalsUnadjusted.credit - totalsAdjustments.credit,
       };
 
-      // ledger.entries.forEach((obj) => {
-      //   if (!obj.isAdjustment) {
-      //     if (obj.creditAmount) {
-      //       totalsUnadjusted.credit += Number(obj.creditAmount);
-      //     }
-      //     if (obj.debitAmount) {
-      //       totalsUnadjusted.debit += Number(obj.debitAmount);
-      //     }
-      //   }
-
-      //   if (obj.creditAmount) {
-      //     totalsAdjusted.credit += Number(obj.creditAmount);
-      //   }
-      //   if (obj.debitAmount) {
-      //     totalsAdjusted.debit += Number(obj.debitAmount);
-      //   }
-      // });
 
       const debitBalanceUnadjusted =
         totalsUnadjusted.debit > totalsUnadjusted.credit
@@ -402,39 +405,119 @@ export const generateAccountingReports = async (
         trialBalanceAccountAdjusted
       );
 
-      if (totalsAdjusted.credit != totalsAdjusted.debit) {
-        ledger.debitSide.push({
-          date: '',
-          particulars: '',
-          accountName: 'Balance c/f',
-          amount: creditBalanceAdjusted ?? 0,
-          isAdjustment: false,
-        });
-      }
+      // if (totalsUnadjusted.debit > totalsUnadjusted.credit) {
+      //   ledger.creditSide.push({
+      //     date: '',
+      //     particulars: '',
+      //     accountName: 'Balance c/d',
+      //     amount: debitBalanceUnadjusted ?? 0,
+      //     isAdjustment: false,
+      //   });
+      // }
+      // else if (totalsUnadjusted.credit > totalsUnadjusted.debit) {
+      //   ledger.debitSide.push({
+      //     date: '',
+      //     particulars: '',
+      //     accountName: 'Balance c/d',
+      //     amount: creditBalanceUnadjusted ?? 0,
+      //     isAdjustment: false,
+      //   })
+      // }
 
+      // console.log('totalsAdjusted = ', totalsAdjusted);
+      // console.log('debitBalanceAdjusted = ', debitBalanceAdjusted);
+      // console.log('creditBalanceAdjusted = ', creditBalanceAdjusted);
       const maxRows = Math.max(
-        ledger.debitSide.length,
-        ledger.creditSide.length
+        ledger?.debitSide?.length ?? 0,
+        ledger?.creditSide?.length ?? 0
       );
-      const flattenLedgerEntries = [];
+      // if (ledger?.name == 'Accounts Payable') {
+      //   console.log('maxRows = ', maxRows);
+      //   console.log('debitSide = ', ledger?.debitSide);
+      //   console.log('creditSide = ', ledger?.creditSide);
+      // }
+      // const flattenLedgerEntries = [];
+      await models.FinalAccs.destroy({
+        where: {
+          YearsM_Id: yearIdNum,
+          MonthsM_Id: monthIdNum,
+          OrgId: orgIdNum,
+        },
+      });
+      
       for (let i = 0; i < maxRows; i++) {
-        flattenLedgerEntries.push({
-          debitDate: ledger.debitSide[i]?.date ?? '',
-          debitParticulars: ledger.debitSide[i]?.accountName
-            ? `By ${ledger.debitSide[i]?.accountName}`
+        ledger.entries.push({
+          debitDate: ledger?.debitSide[i]?.date ?? '',
+          debitParticulars: ledger?.debitSide[i]?.accountName
+            ? `To ${ledger?.debitSide[i]?.accountName}`
             : '',
-          debitAmount: ledger.debitSide[i]?.amount ?? '',
-          creditDate: ledger.creditSide[i]?.date ?? '',
-          creditParticulars: ledger.creditSide[i]?.accountName ? `To ${ledger.creditSide[i]?.accountName}` : '',
-          creditAmount: ledger.creditSide[i]?.amount ?? '',
+          debitAmount: ledger?.debitSide[i]?.amount ?? '',
+          debitIsAdjustment: ledger?.debitSide[i]?.isAdjustment ?? false,
+          creditDate: ledger?.creditSide[i]?.date ?? '',
+          creditParticulars: ledger?.creditSide[i]?.accountName ? `By ${ledger.creditSide[i]?.accountName}` : '',
+          creditAmount: ledger?.creditSide[i]?.amount ?? '',
+          creditIsAdjustment: ledger?.creditSide[i]?.isAdjustment ?? false,
         });
       }
 
-      finalAccounts.ledgers.push({
-        ...ledger,
-        flattenEntries: flattenLedgerEntries,
+      // removing debitSide and creditSide from ledger.
+      const ledgerTotals = {
+        debit: ledger.debitSide?.reduce((sum, obj) => sum + obj.amount, 0) ?? 0,
+        credit: ledger.creditSide?.reduce((sum, obj) => sum + obj.amount, 0) ?? 0,
+      }
+      delete ledger.debitSide;
+      delete ledger.creditSide;
+      
+      if (ledgerTotals.debit > ledgerTotals.credit) {
+        ledger.entries.push({
+          debitDate: '',
+          debitParticulars: '',
+          debitAmount: '',
+          creditDate: '',
+          creditParticulars: 'Balance c/d',
+          creditAmount: ledgerTotals.debit - ledgerTotals.credit,
+        });
+      } else if (ledgerTotals.credit > ledgerTotals.debit) {
+        ledger.entries.push({
+          debitDate: '',
+          debitParticulars: 'Balance c/d',
+          debitAmount: ledgerTotals.credit - ledgerTotals.debit,
+          creditDate: '',
+          creditParticulars: '',
+          creditAmount: '',
+        });
+      }
+
+        
+      ledger.entries?.push({
+        debitDate: '',
+        debitParticulars: 'Total',
+        debitAmount: Math.max(ledgerTotals.debit, ledgerTotals.credit),
+        creditDate: '',
+        creditParticulars: 'Total',
+        creditAmount: Math.max(ledgerTotals.debit, ledgerTotals.credit),
       });
 
+      await models.FinalAccs.create({
+        OrgId: orgIdNum,
+        YearsM_Id: yearIdNum,
+        MonthsM_Id: monthIdNum,
+        AccountId: accounts[i].id,
+        isLatest: true,
+        isActive: true,
+        newChanges: false,
+        jsonData: ledger,
+        sequence: ledgersSequence++,
+      },
+        { transaction: t })
+
+      finalAccounts.ledgers.push({
+        name: ledger.name,
+        OrgId: orgIdNum,
+        YearsM_Id: yearIdNum,
+        MonthsM_Id: monthIdNum,
+        AccountId: accounts[i].id,
+      });
       // Creating or updating carried forward
       let isCfExists = await models.CarriedForwards.findOne({
         where: {
@@ -523,20 +606,8 @@ export const generateAccountingReports = async (
 
     //#endregion
 
-    const isFinalAccountsExists = await models.FinalAccs.findAll({
-      where: {
-        OrgId: orgIdNum,
-        YearsM_Id: yearIdNum,
-        MonthsM_Id: monthIdNum,
-      },
-      order: [['id', 'DESC']],
-      limit: 1,
-    });
-    if (isFinalAccountsExists?.length > 0) {
-      await isFinalAccountsExists[0].update({
-        isLatest: false,
-      });
-    }
+
+
 
     await models.FinalAccs.create({
       OrgId: orgIdNum,
@@ -547,10 +618,9 @@ export const generateAccountingReports = async (
       newChanges: false,
       jsonData: finalAccounts,
       sequence:
-        isFinalAccountsExists?.length > 0
-          ? isFinalAccountsExists[0].sequence + 1
-          : 1,
-    });
+        ledgersSequence,
+    }, { transaction: t });
+    await t.commit();
     return res.status(200).json({
       success: true,
       data: finalAccounts,
@@ -559,6 +629,7 @@ export const generateAccountingReports = async (
     });
   } catch (err) {
     console.log(err);
+    await t.rollback();
     return res.status(400).json({
       success: false,
       msg: 'Something went wrong, we are looking into it',
