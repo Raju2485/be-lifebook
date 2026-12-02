@@ -52,6 +52,16 @@ interface TrialBalanceEntry {
   isAdjustment?: boolean;
 }
 
+interface CombinedTrialBalanceEntry {
+  accountName: string;
+  unadjustedDebit: number;
+  unadjustedCredit: number;
+  adjustmentsDebit: number;
+  adjustmentsCredit: number;
+  adjustedDebit: number;
+  adjustedCredit: number;
+}
+
 interface ReportSection<TEntry> {
   heading: string;
   entries: TEntry[];
@@ -60,8 +70,7 @@ interface ReportSection<TEntry> {
 interface FinalAccountsReport {
   journals: ReportSection<JournalReportEntry>;
   ledgers: LedgerReport[];
-  trialBalanceUnadjusted: ReportSection<TrialBalanceEntry>;
-  trialBalanceAdjusted: ReportSection<TrialBalanceEntry>;
+  trialBalance: ReportSection<CombinedTrialBalanceEntry>;
   tradingAccount: ReportSection<Record<string, never>>;
   pAndLAccount: ReportSection<Record<string, never>>;
   balanceSheet: ReportSection<Record<string, never>>;
@@ -103,7 +112,7 @@ export const generateAccountingReports = async (
       });
     }
 
-    //#region Fetch all account Ids from journals
+    //#region Fetch all account Ids from journals carried forwards
     const journals = await models.Journals.findAll({
       where: {
         isActive: true,
@@ -148,12 +157,9 @@ export const generateAccountingReports = async (
         entries: [],
       },
       ledgers: [],
-      trialBalanceUnadjusted: {
-        heading: `Trial Balance Unadjusted - ${month.name} ${year.name}`,
-        entries: [],
-      },
-      trialBalanceAdjusted: {
-        heading: `Trial Balance Adjusted - ${month.name} ${year.name}`,
+      // },
+      trialBalance: {
+        heading: `Trial Balance Worksheet - ${month.name} ${year.name}`,
         entries: [],
       },
       tradingAccount: {
@@ -205,7 +211,6 @@ export const generateAccountingReports = async (
       });
     });
 
-    //#endregion
     const accountsIdsArray = Object.values(accountsIds);
 
     const { previousCfYearId, previousCfMonthId } =
@@ -306,8 +311,7 @@ export const generateAccountingReports = async (
               : 0,
             isAdjustment: false,
           });
-        }
-        else if (carriedForwardCreditAmount != 0) {
+        } else if (carriedForwardCreditAmount != 0) {
           ledger.creditSide.push({
             date: momentz(
               `${year.name}-${month.fromMonthNum < 10 ? `0${month.fromMonthNum}` : month.fromMonthNum}-01`
@@ -362,7 +366,6 @@ export const generateAccountingReports = async (
         credit: totalsUnadjusted.credit - totalsAdjustments.credit,
       };
 
-
       const debitBalanceUnadjusted =
         totalsUnadjusted.debit > totalsUnadjusted.credit
           ? totalsUnadjusted.debit - totalsUnadjusted.credit
@@ -383,27 +386,78 @@ export const generateAccountingReports = async (
 
       // Collecting data for trial balance
 
-      const trialBalanceAccountUnadjusted = {
-        accountName: accounts[i]?.name ?? '',
-        debitBalance: debitBalanceUnadjusted ?? 0,
-        creditBalance: creditBalanceUnadjusted ?? 0,
-      };
+      // const trialBalanceAccountUnadjusted = {
+      //   accountName: accounts[i]?.name ?? '',
+      //   debitBalance: debitBalanceUnadjusted ?? 0,
+      //   creditBalance: creditBalanceUnadjusted ?? 0,
+      // };
 
-      if (debitBalanceUnadjusted + creditBalanceUnadjusted > 0) {
-        finalAccounts.trialBalanceUnadjusted.entries.push(
-          trialBalanceAccountUnadjusted
-        );
+      // if (debitBalanceUnadjusted + creditBalanceUnadjusted > 0) {
+      //   finalAccounts.trialBalanceUnadjusted.entries.push(
+      //     trialBalanceAccountUnadjusted
+      //   );
+      // }
+
+      // const trialBalanceAccountAdjusted = {
+      //   accountName: accounts[i]?.name ?? '',
+      //   debitBalance: debitBalanceAdjusted ?? 0,
+      //   creditBalance: creditBalanceAdjusted ?? 0,
+      //   isAdjustment: accounts[i]?.isAdjustment ? true : false,
+      // };
+      // finalAccounts.trialBalanceAdjusted.entries.push(
+      //   trialBalanceAccountAdjusted
+      // );
+
+      const unadjustedDebitTotal =
+        ledger.debitSide
+          ?.filter((obj) => !obj.isAdjustment)
+          .reduce((sum, obj) => sum + Number(obj.amount), 0) ?? 0;
+      const unadjustedCreditTotal =
+        ledger.creditSide
+          ?.filter((obj) => !obj.isAdjustment)
+          .reduce((sum, obj) => sum + Number(obj.amount), 0) ?? 0;
+      const adjustmentsDebit =
+        ledger.debitSide
+          ?.filter((obj) => obj.isAdjustment)
+          .reduce((sum, obj) => sum + Number(obj.amount), 0) ?? 0;
+      const adjustmentsCredit =
+        ledger.creditSide
+          ?.filter((obj) => obj.isAdjustment)
+          .reduce((sum, obj) => sum + Number(obj.amount), 0) ?? 0;
+
+      const unadjustedDebit =
+        unadjustedDebitTotal > unadjustedCreditTotal
+          ? unadjustedDebitTotal - unadjustedCreditTotal
+          : 0;
+      const unadjustedCredit =
+        unadjustedCreditTotal > unadjustedDebitTotal
+          ? unadjustedCreditTotal - unadjustedDebitTotal
+          : 0;
+
+      const netAdjusted =
+        unadjustedDebit - unadjustedCredit + adjustmentsDebit - adjustmentsCredit;
+      const adjustedDebit = netAdjusted > 0 ? netAdjusted : 0;
+      const adjustedCredit = netAdjusted < 0 ? Math.abs(netAdjusted) : 0;
+
+      if (
+        unadjustedDebit +
+          unadjustedCredit +
+          adjustmentsDebit +
+          adjustmentsCredit +
+          adjustedDebit +
+          adjustedCredit >
+        0
+      ) {
+        finalAccounts.trialBalance.entries.push({
+          accountName: accounts[i]?.name ?? '',
+          unadjustedDebit,
+          unadjustedCredit,
+          adjustmentsDebit,
+          adjustmentsCredit,
+          adjustedDebit,
+          adjustedCredit,
+        });
       }
-
-      const trialBalanceAccountAdjusted = {
-        accountName: accounts[i]?.name ?? '',
-        debitBalance: debitBalanceAdjusted ?? 0,
-        creditBalance: creditBalanceAdjusted ?? 0,
-        isAdjustment: accounts[i]?.isAdjustment ? true : false,
-      };
-      finalAccounts.trialBalanceAdjusted.entries.push(
-        trialBalanceAccountAdjusted
-      );
 
       // if (totalsUnadjusted.debit > totalsUnadjusted.credit) {
       //   ledger.creditSide.push({
@@ -444,7 +498,7 @@ export const generateAccountingReports = async (
           OrgId: orgIdNum,
         },
       });
-      
+
       for (let i = 0; i < maxRows; i++) {
         ledger.entries.push({
           debitDate: ledger?.debitSide[i]?.date ?? '',
@@ -454,7 +508,9 @@ export const generateAccountingReports = async (
           debitAmount: ledger?.debitSide[i]?.amount ?? '',
           debitIsAdjustment: ledger?.debitSide[i]?.isAdjustment ?? false,
           creditDate: ledger?.creditSide[i]?.date ?? '',
-          creditParticulars: ledger?.creditSide[i]?.accountName ? `By ${ledger.creditSide[i]?.accountName}` : '',
+          creditParticulars: ledger?.creditSide[i]?.accountName
+            ? `By ${ledger.creditSide[i]?.accountName}`
+            : '',
           creditAmount: ledger?.creditSide[i]?.amount ?? '',
           creditIsAdjustment: ledger?.creditSide[i]?.isAdjustment ?? false,
         });
@@ -463,11 +519,12 @@ export const generateAccountingReports = async (
       // removing debitSide and creditSide from ledger.
       const ledgerTotals = {
         debit: ledger.debitSide?.reduce((sum, obj) => sum + obj.amount, 0) ?? 0,
-        credit: ledger.creditSide?.reduce((sum, obj) => sum + obj.amount, 0) ?? 0,
-      }
+        credit:
+          ledger.creditSide?.reduce((sum, obj) => sum + obj.amount, 0) ?? 0,
+      };
       delete ledger.debitSide;
       delete ledger.creditSide;
-      
+
       if (ledgerTotals.debit > ledgerTotals.credit) {
         ledger.entries.push({
           debitDate: '',
@@ -488,7 +545,6 @@ export const generateAccountingReports = async (
         });
       }
 
-        
       ledger.entries?.push({
         debitDate: '',
         debitParticulars: 'Total',
@@ -498,18 +554,20 @@ export const generateAccountingReports = async (
         creditAmount: Math.max(ledgerTotals.debit, ledgerTotals.credit),
       });
 
-      await models.FinalAccs.create({
-        OrgId: orgIdNum,
-        YearsM_Id: yearIdNum,
-        MonthsM_Id: monthIdNum,
-        AccountId: accounts[i].id,
-        isLatest: true,
-        isActive: true,
-        newChanges: false,
-        jsonData: ledger,
-        sequence: ledgersSequence++,
-      },
-        { transaction: t })
+      await models.FinalAccs.create(
+        {
+          OrgId: orgIdNum,
+          YearsM_Id: yearIdNum,
+          MonthsM_Id: monthIdNum,
+          AccountId: accounts[i].id,
+          isLatest: true,
+          isActive: true,
+          newChanges: false,
+          jsonData: ledger,
+          sequence: ledgersSequence++,
+        },
+        { transaction: t }
+      );
 
       finalAccounts.ledgers.push({
         name: ledger.name,
@@ -544,55 +602,80 @@ export const generateAccountingReports = async (
     }
     // caculating totals of trail balance
     // calculating totals
-    finalAccounts.trialBalanceUnadjusted.entries.push({
+    // finalAccounts.trialBalanceUnadjusted.entries.push({
+    //   accountName: 'Total',
+    //   debitBalance: finalAccounts.trialBalanceUnadjusted.entries.reduce(
+    //     (sum, entry) => {
+    //       // Convert empty string to 0, otherwise use the number
+    //       const debit = Number(entry.debitBalance) || 0;
+    //       return sum + debit;
+    //     },
+    //     0
+    //   ),
+    //   creditBalance: finalAccounts.trialBalanceUnadjusted.entries.reduce(
+    //     (sum, entry) => {
+    //       // Convert empty string to 0, otherwise use the number
+    //       const credit = Number(entry.creditBalance) || 0;
+    //       return sum + credit;
+    //     },
+    //     0
+    //   ),
+    // });
+
+    // finalAccounts.trialBalanceAdjusted.entries.push({
+    //   accountName: 'Total',
+    //   debitBalance: finalAccounts.trialBalanceAdjusted.entries.reduce(
+    //     (sum, entry) => {
+    //       // Convert empty string to 0, otherwise use the number
+    //       const debit = Number(entry.debitBalance) || 0;
+    //       return sum + debit;
+    //     },
+    //     0
+    //   ),
+    //   creditBalance: finalAccounts.trialBalanceAdjusted.entries.reduce(
+    //     (sum, entry) => {
+    //       // Convert empty string to 0, otherwise use the number
+    //       const credit = Number(entry.creditBalance) || 0;
+    //       return sum + credit;
+    //     },
+    //     0
+    //   ),
+    // });
+    //#endregion
+
+    //#region Generating trial balance sheet in unadjusted debit, unadjusted credit, adjustments debit, adjustments credit, adjusted debit and adjusted credit format
+    const worksheetTotals = finalAccounts.trialBalance.entries.reduce(
+      (sum, entry) => ({
+        unadjustedDebit: sum.unadjustedDebit + Number(entry.unadjustedDebit || 0),
+        unadjustedCredit:
+          sum.unadjustedCredit + Number(entry.unadjustedCredit || 0),
+        adjustmentsDebit:
+          sum.adjustmentsDebit + Number(entry.adjustmentsDebit || 0),
+        adjustmentsCredit:
+          sum.adjustmentsCredit + Number(entry.adjustmentsCredit || 0),
+        adjustedDebit: sum.adjustedDebit + Number(entry.adjustedDebit || 0),
+        adjustedCredit: sum.adjustedCredit + Number(entry.adjustedCredit || 0),
+      }),
+      {
+        unadjustedDebit: 0,
+        unadjustedCredit: 0,
+        adjustmentsDebit: 0,
+        adjustmentsCredit: 0,
+        adjustedDebit: 0,
+        adjustedCredit: 0,
+      }
+    );
+
+    finalAccounts.trialBalance.entries.push({
       accountName: 'Total',
-      debitBalance: finalAccounts.trialBalanceUnadjusted.entries.reduce(
-        (sum, entry) => {
-          // Convert empty string to 0, otherwise use the number
-          const debit = Number(entry.debitBalance) || 0;
-          return sum + debit;
-        },
-        0
-      ),
-      creditBalance: finalAccounts.trialBalanceUnadjusted.entries.reduce(
-        (sum, entry) => {
-          // Convert empty string to 0, otherwise use the number
-          const credit = Number(entry.creditBalance) || 0;
-          return sum + credit;
-        },
-        0
-      ),
-    });
-
-    finalAccounts.trialBalanceAdjusted.entries.push({
-      accountName: 'Total',
-      debitBalance: finalAccounts.trialBalanceAdjusted.entries.reduce(
-        (sum, entry) => {
-          // Convert empty string to 0, otherwise use the number
-          const debit = Number(entry.debitBalance) || 0;
-          return sum + debit;
-        },
-        0
-      ),
-      creditBalance: finalAccounts.trialBalanceAdjusted.entries.reduce(
-        (sum, entry) => {
-          // Convert empty string to 0, otherwise use the number
-          const credit = Number(entry.creditBalance) || 0;
-          return sum + credit;
-        },
-        0
-      ),
+      ...worksheetTotals,
     });
     //#endregion
-    //#region Generating adjustment ledgers
 
-    //#endregion
-    //#region Generating adjusted trial balance sheet
-
-    //#endregion
     //#region Generating trading account(Prepared in goods based business only)
 
     //#endregion
+
     //#region Generating P&L Account Statement
 
     //#endregion
@@ -606,20 +689,19 @@ export const generateAccountingReports = async (
 
     //#endregion
 
-
-
-
-    await models.FinalAccs.create({
-      OrgId: orgIdNum,
-      YearsM_Id: yearIdNum,
-      MonthsM_Id: monthIdNum,
-      isLatest: true,
-      isActive: true,
-      newChanges: false,
-      jsonData: finalAccounts,
-      sequence:
-        ledgersSequence,
-    }, { transaction: t });
+    await models.FinalAccs.create(
+      {
+        OrgId: orgIdNum,
+        YearsM_Id: yearIdNum,
+        MonthsM_Id: monthIdNum,
+        isLatest: true,
+        isActive: true,
+        newChanges: false,
+        jsonData: finalAccounts,
+        sequence: ledgersSequence,
+      },
+      { transaction: t }
+    );
     await t.commit();
     return res.status(200).json({
       success: true,

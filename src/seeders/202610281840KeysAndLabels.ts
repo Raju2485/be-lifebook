@@ -7,8 +7,7 @@ const KEYS_AND_LABELS_VALUES = [
     json: {
       journals: 'Journals',
       ledgers: 'Ledgers',
-      trialBalanceUnadjusted: 'Trial Balance (Unadjusted)',
-      trialBalanceAdjusted: 'Trial Balance (Adjusted)',
+      trialBalance: 'Trial Balance',
       tradingAccount: 'Trading Account',
       pAndLAccount: 'P&L Account',
       balanceSheet: 'Balance Sheet',
