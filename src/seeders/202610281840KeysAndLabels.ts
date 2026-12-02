@@ -11,6 +11,7 @@ const KEYS_AND_LABELS_VALUES = [
       tradingAccount: 'Trading Account',
       pAndLAccount: 'P&L Account',
       balanceSheet: 'Balance Sheet',
+      cashFlowStatement: 'Cash Flow Statement',
     },
   },
 ];

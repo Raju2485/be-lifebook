@@ -6,10 +6,24 @@ import { getPreviouslyAvailableCfMonthAndYear } from '../../utils/getPreviouslyA
 import { getErrorMessage } from '../../utils/getErrorMessage';
 import {sequelize} from '../../config/database';
 
+type AccountCategory =
+  | 'Capital'
+  | 'Revenue/Gain'
+  | 'Asset'
+  | 'Expense/Loss'
+  | 'Liability'
+  | 'Drawings';
+
 interface ReportAccount {
   id: number;
   name: string;
   isAdjustment?: boolean;
+  category?: AccountCategory;
+  natureOfAccount?: string | null;
+  openingDebit?: number;
+  openingCredit?: number;
+  adjustedDebit?: number;
+  adjustedCredit?: number;
 }
 
 interface JournalReportEntry {
@@ -67,14 +81,84 @@ interface ReportSection<TEntry> {
   entries: TEntry[];
 }
 
+interface FinalAccountEntry {
+  debitParticulars: string;
+  debitAmount: number | '';
+  creditParticulars: string;
+  creditAmount: number | '';
+}
+
+interface CashFlowEntry {
+  particulars: string;
+  amount: number | '';
+}
+
 interface FinalAccountsReport {
   journals: ReportSection<JournalReportEntry>;
   ledgers: LedgerReport[];
   trialBalance: ReportSection<CombinedTrialBalanceEntry>;
-  tradingAccount: ReportSection<Record<string, never>>;
-  pAndLAccount: ReportSection<Record<string, never>>;
-  balanceSheet: ReportSection<Record<string, never>>;
+  tradingAccount: ReportSection<FinalAccountEntry>;
+  pAndLAccount: ReportSection<FinalAccountEntry>;
+  balanceSheet: ReportSection<FinalAccountEntry>;
+  cashFlowStatement: ReportSection<CashFlowEntry>;
 }
+
+const TRADING_ACCOUNT_NAME_PATTERN =
+  /(opening\s*stock|closing\s*stock|\bstock\b|purchases?|sales?|returns?\s*(inwards?|outwards?)?|carriage\s*inwards?|freight\s*inwards?|cartage\s*inwards?|\bwages\b|factory|manufactur|direct\s+(expens|cost|income)|cost of goods|\bcogs\b)/i;
+
+const isCashOrBank = (nature?: string | null) => {
+  const value = String(nature ?? '').toLowerCase();
+  return value === 'cash' || value === 'bank';
+};
+
+const isTradingAccount = (account: ReportAccount) => {
+  if (
+    account.category !== 'Expense/Loss' &&
+    account.category !== 'Revenue/Gain'
+  ) {
+    return false;
+  }
+  return TRADING_ACCOUNT_NAME_PATTERN.test(account.name ?? '');
+};
+
+const flattenTAccount = (
+  debitRows: { particulars: string; amount: number }[],
+  creditRows: { particulars: string; amount: number }[],
+  useToByPrefix = true
+): FinalAccountEntry[] => {
+  const maxRows = Math.max(debitRows.length, creditRows.length);
+  const entries: FinalAccountEntry[] = [];
+  for (let rowIndex = 0; rowIndex < maxRows; rowIndex++) {
+    const debit = debitRows[rowIndex];
+    const credit = creditRows[rowIndex];
+    entries.push({
+      debitParticulars: debit
+        ? useToByPrefix
+          ? `To ${debit.particulars}`
+          : debit.particulars
+        : '',
+      debitAmount: debit?.amount ?? '',
+      creditParticulars: credit
+        ? useToByPrefix
+          ? `By ${credit.particulars}`
+          : credit.particulars
+        : '',
+      creditAmount: credit?.amount ?? '',
+    });
+  }
+  const debitTotal = debitRows.reduce((sum, row) => sum + row.amount, 0);
+  const creditTotal = creditRows.reduce((sum, row) => sum + row.amount, 0);
+  const total = Math.max(debitTotal, creditTotal);
+  if (total > 0 || entries.length > 0) {
+    entries.push({
+      debitParticulars: 'Total',
+      debitAmount: total,
+      creditParticulars: 'Total',
+      creditAmount: total,
+    });
+  }
+  return entries;
+};
 
 export const generateAccountingReports = async (
   req: Request,
@@ -136,6 +220,10 @@ export const generateAccountingReports = async (
             {
               model: models.Users,
             },
+            {
+              model: models.AccCategsM,
+              attributes: ['id', 'name'],
+            },
           ],
         },
         {
@@ -144,6 +232,10 @@ export const generateAccountingReports = async (
           include: [
             {
               model: models.Users,
+            },
+            {
+              model: models.AccCategsM,
+              attributes: ['id', 'name'],
             },
           ],
         },
@@ -163,7 +255,7 @@ export const generateAccountingReports = async (
         entries: [],
       },
       tradingAccount: {
-        heading: `Trading Account - ${month} ${year}`,
+        heading: `Trading Account - ${month.name} ${year.name}`,
         entries: [],
       },
       pAndLAccount: {
@@ -172,6 +264,10 @@ export const generateAccountingReports = async (
       },
       balanceSheet: {
         heading: `Balance Sheet - ${month.name} ${year.name}`,
+        entries: [],
+      },
+      cashFlowStatement: {
+        heading: `Cash Flow Statement - ${month.name} ${year.name}`,
         entries: [],
       },
     };
@@ -189,6 +285,8 @@ export const generateAccountingReports = async (
         accounts.push({
           id: obj.CreditorId,
           name: obj.Creditor?.name ?? '',
+          category: obj.Creditor?.AccCategsM?.name,
+          natureOfAccount: obj.Creditor?.natureOfAccount ?? null,
         });
       }
       const isDebtorFound = accounts.find(
@@ -198,6 +296,8 @@ export const generateAccountingReports = async (
         accounts.push({
           id: obj.DebtorId,
           name: obj.Debtor?.name ?? '',
+          category: obj.Debtor?.AccCategsM?.name,
+          natureOfAccount: obj.Debtor?.natureOfAccount ?? null,
         });
       }
       // collecting journals data
@@ -241,6 +341,10 @@ export const generateAccountingReports = async (
                 {
                   model: models.Users,
                 },
+                {
+                  model: models.AccCategsM,
+                  attributes: ['id', 'name'],
+                },
               ],
             },
           ],
@@ -250,7 +354,9 @@ export const generateAccountingReports = async (
           console.log('obj =', obj);
           accounts.push({
             id: obj.AccountId,
-            name: obj.Account?.User?.name ?? '',
+            name: obj.Account?.name ?? obj.Account?.User?.name ?? '',
+            category: obj.Account?.AccCategsM?.name,
+            natureOfAccount: obj.Account?.natureOfAccount ?? null,
           });
           // }
         });
@@ -258,6 +364,33 @@ export const generateAccountingReports = async (
     }
     //#endregion
     accounts = accounts?.sort((a, b) => a.name.localeCompare(b.name)) || [];
+
+    if (accounts.length > 0) {
+      const accountRows = await models.Accounts.findAll({
+        where: {
+          id: { [Op.in]: accounts.map((account) => account.id) },
+        },
+        include: [
+          {
+            model: models.AccCategsM,
+            attributes: ['id', 'name'],
+          },
+        ],
+      });
+      const accountMetaById = new Map(
+        accountRows.map((row) => [row.id, row] as const)
+      );
+      accounts.forEach((account) => {
+        const meta = accountMetaById.get(account.id);
+        if (!meta) {
+          return;
+        }
+        account.name = account.name || meta.name;
+        account.category = meta.AccCategsM?.name ?? account.category;
+        account.natureOfAccount =
+          meta.natureOfAccount ?? account.natureOfAccount ?? null;
+      });
+    }
 
     //#region Run loop on account ids and prepare and save ledgers in json format - create Carried Forwards if not available else update.
     let ledgersSequence = 1;
@@ -277,6 +410,8 @@ export const generateAccountingReports = async (
         creditSide: [],
         entries: [],
       };
+      let carriedForwardDebitAmount = 0;
+      let carriedForwardCreditAmount = 0;
       if (previousCfYearId && previousCfMonthId) {
         const carriedForward = await models.CarriedForwards.findOne({
           where: {
@@ -287,12 +422,8 @@ export const generateAccountingReports = async (
         });
         console.log('carriedForward =', carriedForward?.dataValues);
 
-        const carriedForwardDebitAmount = Number(
-          carriedForward?.debitAmount ?? 0
-        );
-        const carriedForwardCreditAmount = Number(
-          carriedForward?.creditAmount ?? 0
-        );
+        carriedForwardDebitAmount = Number(carriedForward?.debitAmount ?? 0);
+        carriedForwardCreditAmount = Number(carriedForward?.creditAmount ?? 0);
 
         if (carriedForwardDebitAmount != 0) {
           // console.log('carriedForwardDebitAmount =', carriedForwardDebitAmount);
@@ -414,6 +545,11 @@ export const generateAccountingReports = async (
         unadjustedDebit - unadjustedCredit + adjustmentsDebit - adjustmentsCredit;
       const adjustedDebit = netAdjusted > 0 ? netAdjusted : 0;
       const adjustedCredit = netAdjusted < 0 ? Math.abs(netAdjusted) : 0;
+
+      accounts[i].openingDebit = carriedForwardDebitAmount;
+      accounts[i].openingCredit = carriedForwardCreditAmount;
+      accounts[i].adjustedDebit = adjustedDebit;
+      accounts[i].adjustedCredit = adjustedCredit;
 
       if (
         unadjustedDebit +
@@ -582,17 +718,353 @@ export const generateAccountingReports = async (
     //#endregion
 
     //#region Generating trading account
+    const statementAccounts = accounts.filter(
+      (account) =>
+        Number(account.adjustedDebit ?? 0) + Number(account.adjustedCredit ?? 0) >
+        0
+    );
+    const tradingAccounts = statementAccounts.filter(isTradingAccount);
+    const tradingDebitRows: { particulars: string; amount: number }[] = [];
+    const tradingCreditRows: { particulars: string; amount: number }[] = [];
 
+    tradingAccounts.forEach((account) => {
+      const debit = Number(account.adjustedDebit ?? 0);
+      const credit = Number(account.adjustedCredit ?? 0);
+      if (debit > 0) {
+        tradingDebitRows.push({ particulars: account.name, amount: debit });
+      }
+      if (credit > 0) {
+        tradingCreditRows.push({ particulars: account.name, amount: credit });
+      }
+    });
+
+    const tradingDebitTotal = tradingDebitRows.reduce(
+      (sum, row) => sum + row.amount,
+      0
+    );
+    const tradingCreditTotal = tradingCreditRows.reduce(
+      (sum, row) => sum + row.amount,
+      0
+    );
+    let grossProfit = 0;
+    let grossLoss = 0;
+    if (tradingAccounts.length > 0) {
+      if (tradingCreditTotal >= tradingDebitTotal) {
+        grossProfit = tradingCreditTotal - tradingDebitTotal;
+        if (grossProfit > 0) {
+          tradingDebitRows.push({
+            particulars: 'Gross Profit transferred to P&L',
+            amount: grossProfit,
+          });
+        }
+      } else {
+        grossLoss = tradingDebitTotal - tradingCreditTotal;
+        tradingCreditRows.push({
+          particulars: 'Gross Loss transferred to P&L',
+          amount: grossLoss,
+        });
+      }
+      finalAccounts.tradingAccount.entries = flattenTAccount(
+        tradingDebitRows,
+        tradingCreditRows
+      );
+    }
     //#endregion
 
     //#region Generating P&L Account Statement
+    const pAndLAccounts = statementAccounts.filter(
+      (account) =>
+        (account.category === 'Expense/Loss' ||
+          account.category === 'Revenue/Gain') &&
+        !isTradingAccount(account)
+    );
+    const pAndLDebitRows: { particulars: string; amount: number }[] = [];
+    const pAndLCreditRows: { particulars: string; amount: number }[] = [];
 
+    if (grossLoss > 0) {
+      pAndLDebitRows.push({
+        particulars: 'Gross Loss b/d',
+        amount: grossLoss,
+      });
+    }
+    if (grossProfit > 0) {
+      pAndLCreditRows.push({
+        particulars: 'Gross Profit b/d',
+        amount: grossProfit,
+      });
+    }
+
+    pAndLAccounts.forEach((account) => {
+      const debit = Number(account.adjustedDebit ?? 0);
+      const credit = Number(account.adjustedCredit ?? 0);
+      if (debit > 0) {
+        pAndLDebitRows.push({ particulars: account.name, amount: debit });
+      }
+      if (credit > 0) {
+        pAndLCreditRows.push({ particulars: account.name, amount: credit });
+      }
+    });
+
+    const pAndLDebitTotal = pAndLDebitRows.reduce(
+      (sum, row) => sum + row.amount,
+      0
+    );
+    const pAndLCreditTotal = pAndLCreditRows.reduce(
+      (sum, row) => sum + row.amount,
+      0
+    );
+    let netProfit = 0;
+    let netLoss = 0;
+    if (pAndLCreditTotal >= pAndLDebitTotal) {
+      netProfit = pAndLCreditTotal - pAndLDebitTotal;
+      if (netProfit > 0) {
+        pAndLDebitRows.push({
+          particulars: 'Net Profit transferred to Capital',
+          amount: netProfit,
+        });
+      }
+    } else {
+      netLoss = pAndLDebitTotal - pAndLCreditTotal;
+      pAndLCreditRows.push({
+        particulars: 'Net Loss transferred to Capital',
+        amount: netLoss,
+      });
+    }
+    finalAccounts.pAndLAccount.entries = flattenTAccount(
+      pAndLDebitRows,
+      pAndLCreditRows
+    );
     //#endregion
+
     //#region Generating Balance Sheet
+    const balanceSheetDebitRows: { particulars: string; amount: number }[] = [];
+    const balanceSheetCreditRows: { particulars: string; amount: number }[] =
+      [];
+    let capitalBalance = 0;
+    let drawingsBalance = 0;
 
+    statementAccounts.forEach((account) => {
+      const debit = Number(account.adjustedDebit ?? 0);
+      const credit = Number(account.adjustedCredit ?? 0);
+      if (account.category === 'Capital') {
+        capitalBalance += credit - debit;
+        return;
+      }
+      if (account.category === 'Drawings') {
+        drawingsBalance += debit - credit;
+        return;
+      }
+      if (account.category === 'Asset') {
+        if (debit > 0) {
+          balanceSheetDebitRows.push({
+            particulars: account.name,
+            amount: debit,
+          });
+        }
+        if (credit > 0) {
+          balanceSheetCreditRows.push({
+            particulars: account.name,
+            amount: credit,
+          });
+        }
+        return;
+      }
+      if (account.category === 'Liability') {
+        if (credit > 0) {
+          balanceSheetCreditRows.push({
+            particulars: account.name,
+            amount: credit,
+          });
+        }
+        if (debit > 0) {
+          balanceSheetDebitRows.push({
+            particulars: account.name,
+            amount: debit,
+          });
+        }
+      }
+    });
+
+    const closingCapital =
+      capitalBalance + netProfit - netLoss - drawingsBalance;
+    if (closingCapital >= 0) {
+      balanceSheetCreditRows.unshift({
+        particulars: 'Capital',
+        amount: closingCapital,
+      });
+    } else if (closingCapital < 0) {
+      balanceSheetDebitRows.unshift({
+        particulars: 'Capital (deficit)',
+        amount: Math.abs(closingCapital),
+      });
+    }
+
+    finalAccounts.balanceSheet.entries = flattenTAccount(
+      balanceSheetDebitRows,
+      balanceSheetCreditRows,
+      false
+    );
     //#endregion
-    //#region Generating Cash Flow Statement
 
+    //#region Generating Cash Flow Statement
+    const cashFlowLines: CashFlowEntry[] = [];
+    const operatingInflows: Record<string, number> = {};
+    const operatingOutflows: Record<string, number> = {};
+    const investingInflows: Record<string, number> = {};
+    const investingOutflows: Record<string, number> = {};
+    const financingInflows: Record<string, number> = {};
+    const financingOutflows: Record<string, number> = {};
+
+    const addCashFlowAmount = (
+      bucket: Record<string, number>,
+      particulars: string,
+      amount: number
+    ) => {
+      const key = particulars || 'Other';
+      bucket[key] = (bucket[key] ?? 0) + amount;
+    };
+
+    const classifyCashFlowActivity = (
+      counterpartCategory?: AccountCategory
+    ): 'operating' | 'investing' | 'financing' => {
+      if (
+        counterpartCategory === 'Capital' ||
+        counterpartCategory === 'Drawings' ||
+        counterpartCategory === 'Liability'
+      ) {
+        return 'financing';
+      }
+      if (counterpartCategory === 'Asset') {
+        return 'investing';
+      }
+      return 'operating';
+    };
+
+    journals.forEach((journal) => {
+      const amount = Number(journal.amount);
+      if (!amount) {
+        return;
+      }
+      const debtorIsCash = isCashOrBank(journal.Debtor?.natureOfAccount);
+      const creditorIsCash = isCashOrBank(journal.Creditor?.natureOfAccount);
+      if (debtorIsCash === creditorIsCash) {
+        return;
+      }
+
+      if (debtorIsCash) {
+        const activity = classifyCashFlowActivity(
+          journal.Creditor?.AccCategsM?.name
+        );
+        const particulars = journal.Creditor?.name ?? journal.particulars;
+        if (activity === 'investing') {
+          addCashFlowAmount(investingInflows, particulars, amount);
+        } else if (activity === 'financing') {
+          addCashFlowAmount(financingInflows, particulars, amount);
+        } else {
+          addCashFlowAmount(operatingInflows, particulars, amount);
+        }
+      } else {
+        const activity = classifyCashFlowActivity(
+          journal.Debtor?.AccCategsM?.name
+        );
+        const particulars = journal.Debtor?.name ?? journal.particulars;
+        if (activity === 'investing') {
+          addCashFlowAmount(investingOutflows, particulars, amount);
+        } else if (activity === 'financing') {
+          addCashFlowAmount(financingOutflows, particulars, amount);
+        } else {
+          addCashFlowAmount(operatingOutflows, particulars, amount);
+        }
+      }
+    });
+
+    const appendCashFlowSection = (
+      title: string,
+      inflows: Record<string, number>,
+      outflows: Record<string, number>
+    ) => {
+      const inflowTotal = Object.values(inflows).reduce(
+        (sum, value) => sum + value,
+        0
+      );
+      const outflowTotal = Object.values(outflows).reduce(
+        (sum, value) => sum + value,
+        0
+      );
+      cashFlowLines.push({ particulars: title, amount: '' });
+      Object.entries(inflows)
+        .sort(([left], [right]) => left.localeCompare(right))
+        .forEach(([particulars, amount]) => {
+          cashFlowLines.push({
+            particulars: `Receipts from ${particulars}`,
+            amount,
+          });
+        });
+      Object.entries(outflows)
+        .sort(([left], [right]) => left.localeCompare(right))
+        .forEach(([particulars, amount]) => {
+          cashFlowLines.push({
+            particulars: `Payments to ${particulars}`,
+            amount: -amount,
+          });
+        });
+      const net = inflowTotal - outflowTotal;
+      cashFlowLines.push({
+        particulars: `Net ${title.toLowerCase()}`,
+        amount: net,
+      });
+      return net;
+    };
+
+    const netOperating = appendCashFlowSection(
+      'Cash flows from operating activities',
+      operatingInflows,
+      operatingOutflows
+    );
+    const netInvesting = appendCashFlowSection(
+      'Cash flows from investing activities',
+      investingInflows,
+      investingOutflows
+    );
+    const netFinancing = appendCashFlowSection(
+      'Cash flows from financing activities',
+      financingInflows,
+      financingOutflows
+    );
+
+    const cashAndBankAccounts = accounts.filter((account) =>
+      isCashOrBank(account.natureOfAccount)
+    );
+    const openingCashAndBank = cashAndBankAccounts.reduce(
+      (sum, account) =>
+        sum +
+        Number(account.openingDebit ?? 0) -
+        Number(account.openingCredit ?? 0),
+      0
+    );
+    const closingCashAndBank = cashAndBankAccounts.reduce(
+      (sum, account) =>
+        sum +
+        Number(account.adjustedDebit ?? 0) -
+        Number(account.adjustedCredit ?? 0),
+      0
+    );
+    const netChange = netOperating + netInvesting + netFinancing;
+
+    cashFlowLines.push({
+      particulars: 'Net increase/(decrease) in cash and bank',
+      amount: netChange,
+    });
+    cashFlowLines.push({
+      particulars: 'Opening cash and bank',
+      amount: openingCashAndBank,
+    });
+    cashFlowLines.push({
+      particulars: 'Closing cash and bank',
+      amount: closingCashAndBank,
+    });
+
+    finalAccounts.cashFlowStatement.entries = cashFlowLines;
     //#endregion
     //#region Generate one PDF file with all reports
 
