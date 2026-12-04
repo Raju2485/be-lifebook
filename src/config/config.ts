@@ -7,6 +7,7 @@ interface ConfigObject {
   password: string;
   database: string;
   host: string;
+  domain: string;
   dialect: 'mysql' | 'postgres' | 'sqlite' | 'mariadb' | 'mssql';
   operatorsAliases: number;
   ssl: boolean;
@@ -31,6 +32,7 @@ const local: ConfigObject = {
   password: String(process.env.local_db_password),
   database: String(process.env.local_db_name),
   host: String(process.env.local_db_host),
+  domain: String(process.env.LOCAL_DOMAIN),
   dialect: 'postgres',
   operatorsAliases: 0,
   ssl: false,
@@ -65,6 +67,7 @@ const development: ConfigObject = {
   password: String(process.env.dev_db_password),
   database: String(process.env.dev_db_name),
   host: String(process.env.dev_db_host),
+  domain: String(process.env.DEV_DOMAIN),
   dialect: 'postgres',
   operatorsAliases: 0,
   ssl: false,
@@ -99,6 +102,7 @@ const production: ConfigObject = {
   password: String(process.env.prod_db_password),
   database: String(process.env.prod_db_name),
   host: String(process.env.prod_db_host),
+  domain: String(process.env.PROD_DOMAIN),
   dialect: 'postgres',
   operatorsAliases: 0,
   ssl: false,
@@ -133,6 +137,7 @@ const test: ConfigObject = {
   password: String(process.env.test_db_password),
   database: String(process.env.test_db_name),
   host: String(process.env.test_db_host),
+  domain: String(process.env.TEST_DOMAIN),
   dialect: 'postgres',
   operatorsAliases: 0,
   ssl: false,

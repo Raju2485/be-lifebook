@@ -2,6 +2,7 @@ import express, { Request, Response } from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import swaggerUi from 'swagger-ui-express';
+import path from 'path';
 
 import { specs } from './config/swagger';
 import { specs1 } from './config/swagger1';
@@ -90,6 +91,9 @@ app.get('/health', (_req: Request, res: Response) => {
 
 // Health check
 app.get('/api/schema', getSchema);
+
+// Serve uploaded files (must use app.use so /files/<filename> is matched)
+app.use('/files', express.static(path.join(process.cwd(), 'src', 'uploads')));
 
 // 404 handler
 app.use((req: Request, res: Response) => {

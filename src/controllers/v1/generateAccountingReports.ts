@@ -5,6 +5,10 @@ import momentz from 'moment-timezone';
 import { getPreviouslyAvailableCfMonthAndYear } from '../../utils/getPreviouslyAvailableCfMonthAndYear';
 import { getErrorMessage } from '../../utils/getErrorMessage';
 import {sequelize} from '../../config/database';
+import { buildAccountingReportsPdf } from '../../utils/buildAccountingReportsPdf';
+import fs from 'fs/promises';
+import path from 'path';
+import config from '../../config/config';
 
 type AccountCategory =
   | 'Capital'
@@ -164,8 +168,9 @@ export const generateAccountingReports = async (
   req: Request,
   res: Response
 ) => {
+  let t;
   try {
-    const t = await sequelize.transaction();
+    t = await sequelize.transaction();
     const { OrgId, MonthsM_Id, YearsM_Id } = req.query;
     if (!OrgId || !MonthsM_Id || !YearsM_Id) {
       return res.status(400).json({
@@ -1066,8 +1071,33 @@ export const generateAccountingReports = async (
 
     finalAccounts.cashFlowStatement.entries = cashFlowLines;
     //#endregion
-    //#region Generate one PDF file with all reports
+    //#region Generate one PDF file with all reports using pdfmake and pdf-lib libraries
+    const organization = await models.Organizations.findByPk(orgIdNum);
+    const pdfBuffer = await buildAccountingReportsPdf({
+      orgName: organization?.name ?? 'Organization',
+      periodLabel: `${month.name} ${year.name}`,
+      report: finalAccounts,
+    });
 
+    const uploadsDir = path.join(process.cwd(), 'src', 'uploads');
+    await fs.mkdir(uploadsDir, { recursive: true });
+    const storedName = `final-accounts-${orgIdNum}-${yearIdNum}-${monthIdNum}-${Date.now()}.pdf`;
+    const originalName = `Final Accounts - ${month.name} ${year.name}.pdf`;
+    const filePath = path.join(uploadsDir, storedName);
+    await fs.writeFile(filePath, pdfBuffer);
+    const url = `${config.domain}/files/${storedName}`;
+    const document = await models.Documents.create(
+      {
+        name: storedName,
+        originalName,
+        url: url,
+        container: 'uploads',
+        docExtn: 'pdf',
+        sequence: ledgersSequence,
+        isActive: true,
+      },
+      { transaction: t }
+    );
     //#endregion
 
     await models.FinalAccs.create(
@@ -1080,6 +1110,7 @@ export const generateAccountingReports = async (
         newChanges: false,
         jsonData: finalAccounts,
         sequence: ledgersSequence,
+        DocumentId: document.id,
       },
       { transaction: t }
     );
@@ -1087,6 +1118,12 @@ export const generateAccountingReports = async (
     return res.status(200).json({
       success: true,
       data: finalAccounts,
+      document: {
+        id: document.id,
+        name: document.name,
+        originalName: document.originalName,
+        url: document.url,
+      },
       msg: 'Accounting reports generated successfully!',
       metaData: req?.meta ?? null,
     });

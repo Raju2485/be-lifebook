@@ -37,6 +37,11 @@ export const getAccountingReports = async (req: Request, res: Response) => {
         MonthsM_Id: Number(MonthsM_Id),
         AccountId: { [Op.is]: null },
       },
+      include: [
+        {
+          model: models.Documents
+        },
+      ],
       order: [['id', 'DESC']],
       limit: 1,
     });

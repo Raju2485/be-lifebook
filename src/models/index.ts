@@ -139,8 +139,8 @@ Journals.belongsTo(Organizations, { foreignKey: 'OrgId' });
 Accounts.hasMany(CarriedForwards, { foreignKey: 'AccountId' });
 CarriedForwards.belongsTo(Accounts, { foreignKey: 'AccountId' });
 
-FinalAccs.hasOne(Documents, { foreignKey: 'DocumentId' });
-Documents.belongsTo(FinalAccs, { foreignKey: 'DocumentId' });
+Documents.hasMany(FinalAccs, { foreignKey: 'DocumentId' });
+FinalAccs.belongsTo(Documents, { foreignKey: 'DocumentId' });
 
 MonthsM.hasMany(Journals, { foreignKey: 'MonthsM_Id' });
 Journals.belongsTo(MonthsM, { foreignKey: 'MonthsM_Id' });
