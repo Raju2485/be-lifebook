@@ -15,11 +15,9 @@ export class FinalAccs extends Model<
   declare OrgId: number;
   declare YearsM_Id: number;
   declare MonthsM_Id: number;
-  declare isLatest: boolean;
   declare jsonData: Record<string, any>;
   declare sequence: number;
   declare isActive: boolean;
-  declare newChanges: boolean;
   declare DocumentId: CreationOptional<number>;
   declare AccountId: CreationOptional<number>;
   declare createdAt: CreationOptional<Date>;
@@ -49,11 +47,6 @@ FinalAccs.init(
     AccountId: {
       type: DataTypes.INTEGER,
     },
-    isLatest: {
-      type: DataTypes.BOOLEAN,
-      allowNull: false,
-      defaultValue: true,
-    },
     jsonData: {
       type: DataTypes.JSON,
       allowNull: false,
@@ -66,11 +59,6 @@ FinalAccs.init(
       type: DataTypes.BOOLEAN,
       allowNull: false,
       defaultValue: true,
-    },
-    newChanges: {
-      type: DataTypes.BOOLEAN,
-      allowNull: false,
-      defaultValue: false,
     },
     DocumentId: {
       type: DataTypes.INTEGER,

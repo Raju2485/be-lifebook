@@ -24,11 +24,6 @@ export async function up( queryInterface: QueryInterface ){
     AccountId: {
       type: DataTypes.INTEGER
     },
-    isLatest: {
-      type: DataTypes.BOOLEAN,
-      allowNull: false,
-      defaultValue: true,
-    },
     jsonData: {
       type: DataTypes.JSON,
       allowNull: false,
@@ -41,11 +36,6 @@ export async function up( queryInterface: QueryInterface ){
       type: DataTypes.BOOLEAN,
       allowNull: false,
       defaultValue: true,
-    },
-    newChanges: {
-      type: DataTypes.BOOLEAN,
-      allowNull: false,
-      defaultValue: false,
     },
     DocumentId: {
       type: DataTypes.INTEGER,
