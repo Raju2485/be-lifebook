@@ -1,22 +1,30 @@
-// Letter J at the end of the table name to indicate that it is a junction table
 import { DataTypes } from 'sequelize';
 import type { QueryInterface } from 'sequelize';
 
 export async function up( queryInterface: QueryInterface ){
-  await queryInterface.createTable('ItemsM_Pics_J', {
+  await queryInterface.createTable('PurchReturns', {
     id: {
       type: DataTypes.INTEGER,
       primaryKey: true,
       autoIncrement: true,
       allowNull: false,
     },
-    ItemsM_Id: {
+    PurchasesId: {
       type: DataTypes.INTEGER,
       allowNull: false,
     },
-    PicId: {
+    StaffJ_Id: {
       type: DataTypes.INTEGER,
       allowNull: false,
+    },
+    qty: {
+      type: DataTypes.DECIMAL(12, 3),
+      allowNull: false,
+      defaultValue: 0,
+    },
+    reason: {
+      type: DataTypes.STRING,
+      allowNull: true,
     },
     isActive: {
       type: DataTypes.BOOLEAN,
@@ -37,5 +45,5 @@ export async function up( queryInterface: QueryInterface ){
 };
 
 export async function down(queryInterface: QueryInterface ){
-  await queryInterface.dropTable('ItemsM_Pics_J');
+  await queryInterface.dropTable('PurchReturns');
 };

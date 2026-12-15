@@ -13,6 +13,10 @@ export async function up( queryInterface: QueryInterface ){
       type: DataTypes.INTEGER,
       allowNull: false,
     },
+    PurchasesId: {
+      type: DataTypes.INTEGER,
+      allowNull: false,
+    },
     StaffJ_Id: {
       type: DataTypes.INTEGER,
     },
@@ -40,26 +44,6 @@ export async function up( queryInterface: QueryInterface ){
     },
     totalPrice: {
       type: DataTypes.DECIMAL(12, 2),
-      allowNull: false,
-      defaultValue: 0,
-    },
-    GST: {
-      type: DataTypes.DECIMAL(10, 2),
-      allowNull: false,
-      defaultValue: 0,
-    },
-    CGST: {
-      type: DataTypes.DECIMAL(10, 2),
-      allowNull: false,
-      defaultValue: 0,
-    },
-    SGST: {
-      type: DataTypes.DECIMAL(10, 2),
-      allowNull: false,
-      defaultValue: 0,
-    },
-    IGST: {
-      type: DataTypes.DECIMAL(10, 2),
       allowNull: false,
       defaultValue: 0,
     },

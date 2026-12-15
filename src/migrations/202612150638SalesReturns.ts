@@ -33,26 +33,6 @@ export async function up( queryInterface: QueryInterface ){
       allowNull: false,
       defaultValue: 0,
     },
-    GST: {
-      type: DataTypes.DECIMAL(10, 2),
-      allowNull: false,
-      defaultValue: 0,
-    },
-    CGST: {
-      type: DataTypes.DECIMAL(10, 2),
-      allowNull: false,
-      defaultValue: 0,
-    },
-    SGST: {
-      type: DataTypes.DECIMAL(10, 2),
-      allowNull: false,
-      defaultValue: 0,
-    },
-    IGST: {
-      type: DataTypes.DECIMAL(10, 2),
-      allowNull: false,
-      defaultValue: 0,
-    },
     reason: {
       type: DataTypes.STRING,
       allowNull: true,

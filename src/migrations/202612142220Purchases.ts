@@ -2,7 +2,7 @@ import { DataTypes } from 'sequelize';
 import type { QueryInterface } from 'sequelize';
 
 export async function up( queryInterface: QueryInterface ){
-  await queryInterface.createTable('Sales', {
+  await queryInterface.createTable('Purchases', {
     id: {
       type: DataTypes.INTEGER,
       primaryKey: true,
@@ -24,6 +24,23 @@ export async function up( queryInterface: QueryInterface ){
       allowNull: false,
       defaultValue: 0,
     },
+    soldQty: {
+      type: DataTypes.DECIMAL(12, 3),
+      allowNull: false,
+      defaultValue: 0,
+    },
+    returnedQty: {
+      type: DataTypes.DECIMAL(12, 3),
+      allowNull: false,
+      defaultValue: 0,
+      // purchase returns
+    },
+    remainingQty: {
+      type: DataTypes.DECIMAL(12, 3),
+      allowNull: false,
+      defaultValue: 0,
+      // remainingQty = qty - soldQty - returnedQty
+    },
     UnitId: {
       type: DataTypes.INTEGER,
       allowNull: false,
@@ -43,22 +60,22 @@ export async function up( queryInterface: QueryInterface ){
       allowNull: false,
       defaultValue: 0,
     },
-    GST: {
+    GST_Percentage: {
       type: DataTypes.DECIMAL(10, 2),
       allowNull: false,
       defaultValue: 0,
     },
-    CGST: {
+    CGST_Percentage: {
       type: DataTypes.DECIMAL(10, 2),
       allowNull: false,
       defaultValue: 0,
     },
-    SGST: {
+    SGST_Percentage: {
       type: DataTypes.DECIMAL(10, 2),
       allowNull: false,
       defaultValue: 0,
     },
-    IGST: {
+    IGST_Percentage: {
       type: DataTypes.DECIMAL(10, 2),
       allowNull: false,
       defaultValue: 0,
@@ -94,5 +111,5 @@ export async function up( queryInterface: QueryInterface ){
 };
 
 export async function down(queryInterface: QueryInterface ){
-  await queryInterface.dropTable('Sales');
+  await queryInterface.dropTable('Purchases');
 };
