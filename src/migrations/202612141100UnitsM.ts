@@ -14,6 +14,10 @@ export async function up( queryInterface: QueryInterface ){
       unique: true,
       allowNull: false,
     },
+    symbol: {
+      type: DataTypes.STRING,
+      allowNull: false,
+    },
     description: {
       type: DataTypes.STRING
     },

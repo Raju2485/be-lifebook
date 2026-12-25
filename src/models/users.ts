@@ -32,6 +32,7 @@ export class Users extends Model<
   declare genderOthersValue: CreationOptional<string>;
   declare hash: CreationOptional<string>;
   declare hashExpiresAt: CreationOptional<Date>;
+  declare isAppAdmin: CreationOptional<boolean>;
   declare createdAt: CreationOptional<Date>;
   declare updatedAt: CreationOptional<Date>;
 
@@ -116,6 +117,11 @@ Users.init(
     },
     hashExpiresAt: {
       type: DataTypes.DATE,
+    },
+    isAppAdmin: {
+      type: DataTypes.BOOLEAN,
+      allowNull: false,
+      defaultValue: false,
     },
     createdAt: {
       type: DataTypes.DATE,

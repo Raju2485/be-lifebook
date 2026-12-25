@@ -8,7 +8,7 @@ import type { Journals } from '../../models/journals';
 
 export const getJournalEntries = async (req: Request, res: Response) => {
   try {
-    const { OrgId, page, perPage, search, fromDate, toDate } = req.query;
+    const { OrgId, page, perPage, search, startDate: fromDate, endDate: toDate } = req.query;
     if (!req.user) {
       return res.status(401).json({ success: false, msg: 'Unauthorized' });
     }

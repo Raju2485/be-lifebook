@@ -28,7 +28,7 @@ export async function up( queryInterface: QueryInterface ){
       allowNull: false,
       defaultValue: 0,
     },
-    totalPrice: {
+    price: {
       type: DataTypes.DECIMAL(12, 2),
       allowNull: false,
       defaultValue: 0,

@@ -28,6 +28,16 @@ export async function up( queryInterface: QueryInterface ){
       allowNull: false,
       defaultValue: 0,
     },
+    returnedQty: {
+      type: DataTypes.DECIMAL(12, 3),
+      allowNull: false,
+      defaultValue: 0,
+    },
+    netQty: {
+      type: DataTypes.DECIMAL(12, 3),
+      allowNull: false,
+      defaultValue: 0,
+    },
     UnitId: {
       type: DataTypes.INTEGER,
       allowNull: false,
@@ -42,7 +52,17 @@ export async function up( queryInterface: QueryInterface ){
       allowNull: false,
       defaultValue: 0,
     },
-    totalPrice: {
+    price: {
+      type: DataTypes.DECIMAL(12, 2),
+      allowNull: false,
+      defaultValue: 0,
+    },
+    returnedPrice: {
+      type: DataTypes.DECIMAL(12, 2),
+      allowNull: false,
+      defaultValue: 0,
+    },
+    netPrice: {
       type: DataTypes.DECIMAL(12, 2),
       allowNull: false,
       defaultValue: 0,

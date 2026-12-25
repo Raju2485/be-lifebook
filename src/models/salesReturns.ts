@@ -17,7 +17,7 @@ export class SalesReturns extends Model<
   declare qty: number;
   declare unitMRP: number;
   declare unitPrice: number;
-  declare totalPrice: number;
+  declare price: number;
   declare reason: string;
   declare isActive: CreationOptional<boolean>;
   declare createdAt: CreationOptional<Date>;
@@ -54,7 +54,7 @@ SalesReturns.init(
       allowNull: false,
       defaultValue: 0,
     },
-    totalPrice: {
+    price: {
       type: DataTypes.DECIMAL(12, 2),
       allowNull: false,
       defaultValue: 0,

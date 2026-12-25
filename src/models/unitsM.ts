@@ -13,6 +13,7 @@ export class UnitsM extends Model<
 > {
   declare id: CreationOptional<number>;
   declare name: string;
+  declare symbol: string;
   declare description: CreationOptional<string>;
   declare isActive: CreationOptional<boolean>;
   declare createdAt: CreationOptional<Date>;
@@ -30,6 +31,10 @@ UnitsM.init(
     name: {
       type: DataTypes.STRING,
       unique: true,
+      allowNull: false,
+    },
+    symbol: {
+      type: DataTypes.STRING,
       allowNull: false,
     },
     description: {

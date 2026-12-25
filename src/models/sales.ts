@@ -17,10 +17,14 @@ export class Sales extends Model<
   declare StaffJ_Id: number;
   declare ItemsM_Id: number;
   declare qty: number;
+  declare returnedQty: CreationOptional<number>;
+  declare netQty: number;
   declare UnitId: number;
   declare unitMRP: number;
   declare unitPrice: number;
-  declare totalPrice: number;
+  declare price: number;
+  declare returnedPrice: CreationOptional<number>;
+  declare netPrice: number;
   declare saleGrpId: number;
   declare type: 'cash' | 'credit';
   declare CustId: number;
@@ -56,6 +60,16 @@ Sales.init(
       allowNull: false,
       defaultValue: 0,
     },
+    returnedQty: {
+      type: DataTypes.DECIMAL(12, 3),
+      allowNull: false,
+      defaultValue: 0,
+    },
+    netQty: {
+      type: DataTypes.DECIMAL(12, 3),
+      allowNull: false,
+      defaultValue: 0,
+    },
     UnitId: {
       type: DataTypes.INTEGER,
       allowNull: false,
@@ -70,7 +84,17 @@ Sales.init(
       allowNull: false,
       defaultValue: 0,
     },
-    totalPrice: {
+    price: {
+      type: DataTypes.DECIMAL(12, 2),
+      allowNull: false,
+      defaultValue: 0,
+    },
+    returnedPrice: {
+      type: DataTypes.DECIMAL(12, 2),
+      allowNull: false,
+      defaultValue: 0,
+    },
+    netPrice: {
       type: DataTypes.DECIMAL(12, 2),
       allowNull: false,
       defaultValue: 0,
